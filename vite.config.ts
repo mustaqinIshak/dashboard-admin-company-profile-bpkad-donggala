@@ -8,13 +8,13 @@ export default defineConfig({
   //untuk mengatasi masalah CORS saat pengembangan, 
   // Anda dapat menambahkan konfigurasi proxy di bawah ini. 
   // Pastikan untuk menyesuaikan target dengan URL backend Anda.  
-  // server: {
-  //   proxy: {
-  //     '/api': {
-  //       target: 'http://localhost:8000',
-  //       changeOrigin: true,
-  //       secure: false,
-  //     },
-  //   },
-  // },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
 })

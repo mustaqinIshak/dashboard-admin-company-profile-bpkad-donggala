@@ -392,7 +392,7 @@ const TamuPage: React.FC = () => {
               {selectedTamu.catatan && (
                 <div className="col-span-1 md:col-span-2 border-t pt-4">
                   <p className="text-sm text-gray-500">Catatan Admin/Petugas</p>
-                  <p className="font-medium text-gray-900 text-sm mt-1 text-red-600">
+                  <p className="font-medium text-sm mt-1 text-red-600">
                     {selectedTamu.catatan}
                   </p>
                 </div>

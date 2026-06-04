@@ -8,6 +8,7 @@ import { suratMasukApi, disposisiApi, adminManagementApi } from '../../api';
 import type { SuratMasuk, Disposisi } from '../../types';
 import { useAuthStore } from '../../stores/authStore';
 import { cn } from '../../utils/cn';
+import { MANAGE_DISPOSISI } from '../../lib/permissions';
 
 // UI Components
 import Button from '../../components/ui/Button';
@@ -32,8 +33,8 @@ const SuratMasukDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const suratId = Number(id);
   const queryClient = useQueryClient();
-  const { user, hasAnyRole } = useAuthStore();
-  const canDisposisi = hasAnyRole(['pimpinan', 'super_admin', 'admin']);
+  const { user, hasPermission, hasAnyRole } = useAuthStore();
+  const canDisposisi = hasPermission(MANAGE_DISPOSISI) || hasAnyRole(['pimpinan', 'super_admin', 'admin']);
 
   const [activeTab, setActiveTab] = useState<'info' | 'disposisi'>('info');
   
@@ -362,7 +363,7 @@ const SuratMasukDetailPage: React.FC = () => {
                         <div className="flex items-start gap-4">
                           <div className="w-10 h-10 bg-gray-100 rounded-full flex justify-center items-center text-gray-500 shrink-0">
                             {disp.dariAdmin?.name.substring(0, 1)}
-                            <ArrowLeft className="w-3 h-3 mx-0.5 transform rotate-[135deg]" />
+                            <ArrowLeft className="w-3 h-3 mx-0.5 transform rotate-135" />
                             {disp.kepadaAdmin?.name.substring(0, 1)}
                           </div>
                           <div>
@@ -415,7 +416,7 @@ const SuratMasukDetailPage: React.FC = () => {
 
                       {disp.catatan_balasan && (
                         <div className="bg-blue-50 rounded-lg p-4 border border-blue-100 ml-0 md:ml-14 mt-3">
-                          <label className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-2 block flex items-center gap-1">
+                          <label className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-2 flex items-center gap-1">
                             <Reply className="w-3 h-3" /> Balasan / Hasil:
                           </label>
                           <p className="text-sm text-blue-900 whitespace-pre-wrap">{disp.catatan_balasan}</p>

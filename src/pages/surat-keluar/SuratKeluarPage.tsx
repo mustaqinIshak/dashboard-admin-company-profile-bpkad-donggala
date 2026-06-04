@@ -14,20 +14,22 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import { useAuthStore } from '../../stores/authStore';
 import { cn } from '../../utils/cn';
+import { MANAGE_SURAT_KELUAR } from '../../lib/permissions';
 
 const statusConfig: Record<string, { label: string; bg: string; text: string; icon: React.ReactNode }> = {
   draft: { label: 'Draft', bg: 'bg-gray-100', text: 'text-gray-800', icon: <FileText className="w-3 h-3" /> },
   menunggu_persetujuan: { label: 'Menunggu Persetujuan', bg: 'bg-yellow-100', text: 'text-yellow-800', icon: <CheckCircle className="w-3 h-3" /> },
   disetujui: { label: 'Disetujui', bg: 'bg-green-100', text: 'text-green-800', icon: <CheckCircle className="w-3 h-3" /> },
   ditolak: { label: 'Ditolak', bg: 'bg-red-100', text: 'text-red-800', icon: <XCircle className="w-3 h-3" /> },
+  dikirim: { label: 'Dikirim', bg: 'bg-blue-100', text: 'text-blue-800', icon: <Send className="w-3 h-3" /> },
   terkirim: { label: 'Terkirim', bg: 'bg-blue-100', text: 'text-blue-800', icon: <Send className="w-3 h-3" /> },
   arsip: { label: 'Arsip', bg: 'bg-gray-100', text: 'text-gray-800', icon: <FileText className="w-3 h-3" /> },
 };
 
 const SuratKeluarPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const { hasRole } = useAuthStore();
-  const isAdminAtauAdminSurat = hasRole('admin') || hasRole('super_admin');
+  const { hasPermission, hasRole } = useAuthStore();
+  const isAdminAtauAdminSurat = hasPermission(MANAGE_SURAT_KELUAR) || hasRole('admin') || hasRole('super_admin');
 
   // Filter States
   const [page, setPage] = useState(1);
@@ -122,7 +124,7 @@ const SuratKeluarPage: React.FC = () => {
               <option value="menunggu_persetujuan">Menunggu</option>
               <option value="disetujui">Disetujui</option>
               <option value="ditolak">Ditolak</option>
-              <option value="terkirim">Terkirim</option>
+              <option value="dikirim">Dikirim</option>
               <option value="arsip">Arsip</option>
             </select>
             <Filter className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
@@ -187,7 +189,7 @@ const SuratKeluarPage: React.FC = () => {
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                        {item.tanggal_surat_keluar || '-'}
+                        {item.tanggal_surat ? new Date(item.tanggal_surat).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'}
                       </td>
                       <td className="px-6 py-4 text-center">
                         <span className={cn(

@@ -52,8 +52,13 @@ export const useAuthStore = create<AuthState>()(
        *   const { hasPermission } = useAuthStore();
        *   if (hasPermission(MANAGE_BERITA)) { ... }
        */
-      hasPermission: (permission) =>
-        get().user?.permissions?.includes(permission) ?? false,
+      hasPermission: (permission) => {
+        const user = get().user;
+        if (!user) return false;
+        // Bypass untuk super_admin agar memiliki semua akses/izin
+        if (user.roles?.some((r) => r.name === 'super_admin')) return true;
+        return user.permissions?.includes(permission) ?? false;
+      },
 
       /**
        * Cek apakah user memiliki setidaknya satu dari permission yang diberikan.
@@ -62,7 +67,11 @@ export const useAuthStore = create<AuthState>()(
        *   if (hasAnyPermission([VIEW_SURAT_KELUAR, MANAGE_SURAT_KELUAR])) { ... }
        */
       hasAnyPermission: (permissions) => {
-        const userPerms = get().user?.permissions ?? [];
+        const user = get().user;
+        if (!user) return false;
+        // Bypass untuk super_admin agar memiliki semua akses/izin
+        if (user.roles?.some((r) => r.name === 'super_admin')) return true;
+        const userPerms = user.permissions ?? [];
         return permissions.some((p) => userPerms.includes(p));
       },
 

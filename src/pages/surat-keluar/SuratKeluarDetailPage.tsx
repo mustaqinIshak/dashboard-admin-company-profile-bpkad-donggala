@@ -1,13 +1,14 @@
 ﻿import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle, XCircle, FileText, Send, Archive, Edit } from 'lucide-react';
+import { ArrowLeft, CheckCircle, FileText, Send, Archive, Edit } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { suratKeluarApi } from '../../api';
 import type { SuratKeluar } from '../../types';
 import { useAuthStore } from '../../stores/authStore';
 import { cn } from '../../utils/cn';
+import { MANAGE_SURAT_KELUAR, APPROVE_SURAT_KELUAR } from '../../lib/permissions';
 
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -20,7 +21,8 @@ const statusConfig: Record<string, { label: string; bg: string; text: string }> 
   menunggu_persetujuan: { label: 'Menunggu Persetujuan', bg: 'bg-yellow-100', text: 'text-yellow-800' },
   disetujui: { label: 'Disetujui', bg: 'bg-green-100', text: 'text-green-800' },
   ditolak: { label: 'Ditolak', bg: 'bg-red-100', text: 'text-red-800' },
-  terkirim: { label: 'Terkirim', bg: 'bg-blue-100', text: 'text-blue-800' },
+  dikirim: { label: 'Dikirim', bg: 'bg-blue-100', text: 'text-blue-800' },
+  terkirim: { label: 'Dikirim/Terkirim', bg: 'bg-blue-100', text: 'text-blue-800' },
   arsip: { label: 'Arsip', bg: 'bg-gray-100', text: 'text-gray-800' },
 };
 
@@ -29,17 +31,17 @@ const SuratKeluarDetailPage: React.FC = () => {
   const suratId = Number(id);
   // Removed unused navigate
   const queryClient = useQueryClient();
-  const { hasRole } = useAuthStore();
+  const { hasPermission, hasRole } = useAuthStore();
   
-  const isPimpinan = hasRole('pimpinan') || hasRole('super_admin');
-  const isAdminAtauAdminSurat = hasRole('admin') || hasRole('super_admin');
+  const isPimpinan = hasPermission(APPROVE_SURAT_KELUAR) || hasRole('pimpinan') || hasRole('super_admin');
+  const isAdminAtauAdminSurat = hasPermission(MANAGE_SURAT_KELUAR) || hasRole('admin') || hasRole('super_admin');
 
-  const [tolakModalOpen, setTolakModalOpen] = useState(false);
-  const [alasanPenolakan, setAlasanPenolakan] = useState('');
+  const [setujuiModalOpen, setSetujuiModalOpen] = useState(false);
+  const [nomorSurat, setNomorSurat] = useState('');
+  const [tanggalSurat, setTanggalSurat] = useState(new Date().toISOString().split('T')[0]);
+  const [catatan, setCatatan] = useState('');
 
   const [arsipModalOpen, setArsipModalOpen] = useState(false);
-  const [fileTtd, setFileTtd] = useState<File | null>(null);
-  const [nomorSuratFix, setNomorSuratFix] = useState('');
 
   // Fetch Data
   const { data: suratData, isLoading } = useQuery({
@@ -53,26 +55,47 @@ const SuratKeluarDetailPage: React.FC = () => {
   };
 
   // Mutations
-  const updateStatusMutation = useMutation({
-    mutationFn: (payload: { status: string, alasan_penolakan?: string }) => 
-      suratKeluarApi.updateStatus(suratId, payload),
-    onSuccess: (_, variables) => {
-      if (variables.status === 'ditolak') setTolakModalOpen(false);
-      invalidateAndToast('Status surat berhasil diperbarui');
+  const ajukanMutation = useMutation({
+    mutationFn: () => suratKeluarApi.ajukan(suratId),
+    onSuccess: () => {
+      invalidateAndToast('Surat berhasil diajukan ke pimpinan');
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'Gagal mengubah status')
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || 'Gagal mengajukan surat');
+    }
   });
 
-  const arsipkanMutation = useMutation({
-    mutationFn: (formData: FormData) => suratKeluarApi.update(suratId, formData), // Upload final signed file
+  const setujuiMutation = useMutation({
+    mutationFn: (payload: { nomor_surat: string; tanggal_surat: string; catatan?: string }) => 
+      suratKeluarApi.setujui(suratId, payload),
     onSuccess: () => {
-      // Then mark as sent/archived
-      suratKeluarApi.updateStatus(suratId, { status: 'arsip' }).then(() => {
-        setArsipModalOpen(false);
-        invalidateAndToast('Surat berhasil diarsipkan dengan dokumen final');
-      });
+      setSetujuiModalOpen(false);
+      invalidateAndToast('Surat keluar berhasil disetujui');
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'Gagal mengarsipkan surat')
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || 'Gagal menyetujui surat');
+    }
+  });
+
+  const kirimMutation = useMutation({
+    mutationFn: () => suratKeluarApi.kirim(suratId),
+    onSuccess: () => {
+      invalidateAndToast('Surat keluar ditandai terkirim');
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || 'Gagal menandai surat terkirim');
+    }
+  });
+
+  const arsipMutation = useMutation({
+    mutationFn: () => suratKeluarApi.arsip(suratId),
+    onSuccess: () => {
+      setArsipModalOpen(false);
+      invalidateAndToast('Surat keluar berhasil diarsipkan');
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || 'Gagal mengarsipkan surat');
+    }
   });
 
   if (isLoading) return <div className="flex justify-center p-12"><LoadingSpinner size="lg" /></div>;
@@ -80,32 +103,21 @@ const SuratKeluarDetailPage: React.FC = () => {
 
   const statConf = statusConfig[suratData.status] || statusConfig.draft;
 
-  const handleTolak = (e: React.FormEvent) => {
+  const handleSetujui = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!alasanPenolakan.trim()) {
-      toast.error('Alasan penolakan wajib diisi');
+    if (!nomorSurat.trim()) {
+      toast.error('Nomor surat wajib diisi');
       return;
     }
-    updateStatusMutation.mutate({ status: 'ditolak', alasan_penolakan: alasanPenolakan });
-  };
-
-  const handleArsipkan = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nomorSuratFix) {
-      toast.error('Nomor surat wajib diisi sebelum diarsipkan');
+    if (!tanggalSurat) {
+      toast.error('Tanggal surat wajib diisi');
       return;
     }
-    if (!fileTtd) {
-      toast.error('File dokumen final bercap/ttd wajib diunggah');
-      return;
-    }
-
-    const fd = new FormData();
-    fd.append('nomor_surat', nomorSuratFix);
-    fd.append('status', 'arsip');
-    fd.append('file_surat', fileTtd);
-
-    arsipkanMutation.mutate(fd);
+    setujuiMutation.mutate({
+      nomor_surat: nomorSurat,
+      tanggal_surat: tanggalSurat,
+      catatan: catatan || undefined,
+    });
   };
 
   return (
@@ -125,44 +137,32 @@ const SuratKeluarDetailPage: React.FC = () => {
         
         {/* ACTION BUTTONS */}
         <div className="flex flex-wrap gap-2">
-          {suratData.status === 'draft' && isAdminAtauAdminSurat && (
-            <>
-              <Link to={`/surat-keluar/${suratData.id}/edit`}>
-                <Button variant="outline" className="flex items-center gap-2"><Edit className="w-4 h-4" /> Edit Draft</Button>
-              </Link>
-              <Button 
-                className="bg-blue-600 flex items-center gap-2"
-                onClick={() => updateStatusMutation.mutate({ status: 'menunggu_persetujuan' })}
-                isLoading={updateStatusMutation.isPending}
-              >
-                Ajukan ke Pimpinan
+          {(suratData.status === 'draft' || suratData.status === 'menunggu_persetujuan') && isAdminAtauAdminSurat && (
+            <Link to={`/surat-keluar/${suratData.id}/edit`}>
+              <Button variant="outline" className="flex items-center gap-2">
+                <Edit className="w-4 h-4" /> Edit Surat
               </Button>
-            </>
+            </Link>
+          )}
+
+          {suratData.status === 'draft' && isAdminAtauAdminSurat && (
+            <Button 
+              className="bg-blue-600 flex items-center gap-2"
+              onClick={() => ajukanMutation.mutate()}
+              isLoading={ajukanMutation.isPending}
+            >
+              Ajukan ke Pimpinan
+            </Button>
           )}
 
           {suratData.status === 'menunggu_persetujuan' && isPimpinan && (
-            <>
-              <Button 
-                variant="outline"
-                className="border-red-200 text-red-600 hover:bg-red-50 flex items-center gap-2"
-                onClick={() => setTolakModalOpen(true)}
-              >
-                <XCircle className="w-4 h-4" /> Tolak
-              </Button>
-              <Button 
-                className="bg-green-600 hover:bg-green-700 flex items-center gap-2"
-                onClick={() => updateStatusMutation.mutate({ status: 'disetujui' })}
-                isLoading={updateStatusMutation.isPending}
-              >
-                <CheckCircle className="w-4 h-4" /> Setujui
-              </Button>
-            </>
-          )}
-
-          {suratData.status === 'ditolak' && isAdminAtauAdminSurat && (
-            <Link to={`/surat-keluar/${suratData.id}/edit`}>
-              <Button variant="outline" className="flex items-center gap-2"><Edit className="w-4 h-4" /> Revisi & Edit</Button>
-            </Link>
+            <Button 
+              className="bg-green-600 hover:bg-green-700 flex items-center gap-2"
+              onClick={() => setSetujuiModalOpen(true)}
+              isLoading={setujuiMutation.isPending}
+            >
+              <CheckCircle className="w-4 h-4" /> Setujui & Isi Nomor Surat
+            </Button>
           )}
 
           {suratData.status === 'disetujui' && isAdminAtauAdminSurat && (
@@ -170,8 +170,8 @@ const SuratKeluarDetailPage: React.FC = () => {
               <Button 
                 variant="outline"
                 className="border-blue-200 text-blue-600 hover:bg-blue-50 flex items-center gap-2"
-                onClick={() => updateStatusMutation.mutate({ status: 'terkirim' })}
-                isLoading={updateStatusMutation.isPending}
+                onClick={() => kirimMutation.mutate()}
+                isLoading={kirimMutation.isPending}
               >
                 <Send className="w-4 h-4" /> Tandai Terkirim
               </Button>
@@ -184,7 +184,7 @@ const SuratKeluarDetailPage: React.FC = () => {
             </>
           )}
 
-          {suratData.status === 'terkirim' && isAdminAtauAdminSurat && (
+          {(suratData.status === 'dikirim' || suratData.status === 'terkirim') && isAdminAtauAdminSurat && (
             <Button 
               className="bg-gray-800 hover:bg-gray-900 flex items-center gap-2"
               onClick={() => setArsipModalOpen(true)}
@@ -194,13 +194,6 @@ const SuratKeluarDetailPage: React.FC = () => {
           )}
         </div>
       </div>
-
-      {suratData.status === 'ditolak' && suratData.alasan_penolakan && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
-          <h3 className="text-red-800 font-bold flex items-center gap-2"><XCircle className="w-5 h-5"/> Ditolak oleh Pimpinan</h3>
-          <p className="text-red-700 mt-1 whitespace-pre-wrap">{suratData.alasan_penolakan}</p>
-        </div>
-      )}
 
       {suratData.status === 'disetujui' && (
         <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg">
@@ -236,7 +229,9 @@ const SuratKeluarDetailPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-500">Tanggal Surat</label>
-                  <p className="font-medium text-gray-900">{suratData.tanggal_surat_keluar || '(Draft)'}</p>
+                  <p className="font-medium text-gray-900">
+                    {suratData.tanggal_surat ? new Date(suratData.tanggal_surat).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '(Draft)'}
+                  </p>
                 </div>
               </div>
 
@@ -303,59 +298,66 @@ const SuratKeluarDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal Tolak */}
-      <Modal isOpen={tolakModalOpen} onClose={() => setTolakModalOpen(false)} title="Tolak Pengajuan Surat">
-        <form onSubmit={handleTolak} className="space-y-4">
-          <Textarea
-            label="Alasan Penolakan"
+      {/* Modal Setujui */}
+      <Modal isOpen={setujuiModalOpen} onClose={() => setSetujuiModalOpen(false)} title="Setujui Surat Keluar">
+        <form onSubmit={handleSetujui} className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Silakan masukkan nomor surat resmi dan tanggal terbit surat untuk menyetujui pengajuan ini.
+          </p>
+
+          <Input
+            label="Nomor Surat Resmi"
             required
-            rows={4}
-            value={alasanPenolakan}
-            onChange={(e) => setAlasanPenolakan(e.target.value)}
-            placeholder="Jelaskan alasan mengapa surat ini ditolak atau butuh revisi..."
+            value={nomorSurat}
+            onChange={(e) => setNomorSurat(e.target.value)}
+            placeholder="Contoh: 045.2/123/BPKAD/2026"
           />
+
+          <Input
+            label="Tanggal Surat"
+            type="date"
+            required
+            value={tanggalSurat}
+            onChange={(e) => setTanggalSurat(e.target.value)}
+          />
+
+          <Textarea
+            label="Catatan (Opsional)"
+            rows={3}
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder="Tambahkan catatan jika diperlukan..."
+          />
+
           <div className="flex justify-end gap-2 pt-4 border-t">
-            <Button type="button" variant="outline" onClick={() => setTolakModalOpen(false)}>Batal</Button>
-            <Button type="submit" className="bg-red-600 hover:bg-red-700" isLoading={updateStatusMutation.isPending}>Tolak Surat</Button>
+            <Button type="button" variant="outline" onClick={() => setSetujuiModalOpen(false)}>Batal</Button>
+            <Button type="submit" className="bg-green-600 hover:bg-green-700" isLoading={setujuiMutation.isPending}>Setujui Surat</Button>
           </div>
         </form>
       </Modal>
 
       {/* Modal Finalisasi / Arsip */}
       <Modal isOpen={arsipModalOpen} onClose={() => setArsipModalOpen(false)} title="Finalisasi & Arsipkan Surat">
-        <form onSubmit={handleArsipkan} className="space-y-4">
-          <p className="text-sm text-gray-600 mb-4">
-            Tahap ini menandakan surat telah dicetak, ditandatangani, dan diberikan stempel instansi.
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Apakah Anda yakin ingin menyelesaikan dan mengarsipkan surat keluar ini? 
+            Pastikan fisik surat telah ditandatangani dan dibubuhi stempel instansi secara sah.
           </p>
-
-          <Input
-            label="Nomor Surat Resmi"
-            required
-            value={nomorSuratFix}
-            onChange={(e) => setNomorSuratFix(e.target.value)}
-            placeholder="Contoh: 123/BPKAD/2026"
-            defaultValue={suratData.nomor_surat || ''}
-          />
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              File Scan Final (Bertanda tangan) <span className="text-red-500">*</span>
-            </label>
-            <input 
-              type="file" 
-              required
-              className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-md p-2"
-              accept=".pdf"
-              onChange={(e) => e.target.files && setFileTtd(e.target.files[0])}
-            />
-            <p className="text-xs text-gray-500 mt-1">Gunakan format PDF (maks. 10MB) yang berisi scan dokumen fisik setelah di TTD.</p>
-          </div>
 
           <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setArsipModalOpen(false)}>Batal</Button>
-            <Button type="submit" className="bg-gray-800 hover:bg-gray-900" isLoading={arsipkanMutation.isPending}>Simpan Arsip Final</Button>
+            <Button 
+              type="button" 
+              className="bg-gray-800 hover:bg-gray-900" 
+              onClick={() => {
+                arsipMutation.mutate();
+              }}
+              isLoading={arsipMutation.isPending}
+            >
+              Ya, Arsipkan
+            </Button>
           </div>
-        </form>
+        </div>
       </Modal>
     </div>
   );
