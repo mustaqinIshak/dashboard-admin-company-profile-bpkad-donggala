@@ -24,7 +24,7 @@ export const getImageUrl = (path?: string) => {
   if (!path) return null;
   if (path.startsWith('http')) return path;
   
-  const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:8000';
+  const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost';
   const cleanPath = path.startsWith('/') ? path.slice(1) : path;
   
   if (!cleanPath.startsWith('storage/')) {

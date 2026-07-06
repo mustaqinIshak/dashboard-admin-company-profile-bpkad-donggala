@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../stores/authStore';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhosts/api',
   // withCredentials ensures the browser sends the httpOnly session cookie
   // on every request — required for cookie-based authentication.
   withCredentials: true,

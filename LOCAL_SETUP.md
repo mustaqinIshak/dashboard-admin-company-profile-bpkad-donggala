@@ -7,7 +7,7 @@ Panduan menjalankan project frontend BPKAD Donggala di environment lokal dengan 
 ## Prasyarat
 
 - Node.js >= 18
-- Backend Laravel berjalan di `http://localhost:8000`
+- Backend Laravel docker berjalan di `http://localhost`
 
 ---
 
