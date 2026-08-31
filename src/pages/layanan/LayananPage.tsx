@@ -18,12 +18,11 @@ import EmptyState from '../../components/ui/EmptyState';
 
 // Tipe layanan sesuai Layanan::TIPE_LIST di backend
 const TIPE_OPTIONS = [
-  { value: 'apbd', label: 'APBD' },
-  { value: 'apbd_p', label: 'APBD Perubahan' },
-  { value: 'lkpd', label: 'LKPD' },
-  { value: 'rka', label: 'RKA' },
-  { value: 'dpa', label: 'DPA' },
-  { value: 'laporan', label: 'Laporan Keuangan' },
+  { value: 'sekretariat', label: 'Sekretariat' },
+  { value: 'aset', label: 'Aset' },
+  { value: 'perbendaharaan', label: 'Perbendaharaan' },
+  { value: 'akuntansi', label: 'Akuntansi' },
+  { value: 'anggaran', label: 'Anggaran' },
 ];
 
 const schema = z.object({
