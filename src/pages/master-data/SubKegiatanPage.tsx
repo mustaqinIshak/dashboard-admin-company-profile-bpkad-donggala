@@ -1,0 +1,230 @@
+﻿import { useState } from 'react';
+import { Plus, Edit2, Trash2 } from 'lucide-react';
+import Modal from '../../components/ui/Modal';
+import { DataTable } from '../../components/ui/DataTable';
+import Pagination from '../../components/ui/Pagination';
+import { SubKegiatanForm } from '../../components/master-data/subkegiatan/SubKegiatanForm';
+import {
+  useSubKegiatans,
+  useKegiatans,
+  useCreateSubKegiatan,
+  useUpdateSubKegiatan,
+  useDeleteSubKegiatan,
+} from '../../hooks/useMasterData';
+import type { ColumnDef } from '@tanstack/react-table';
+import type { SubKegiatan } from '../../types';
+
+export const SubKegiatanPage = () => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedSubKegiatan, setSelectedSubKegiatan] = useState<SubKegiatan | null>(null);
+
+  const { data: subKegiatansData, isLoading: isSubKegiatansLoading } = useSubKegiatans(undefined, currentPage, perPage);
+  const { data: kegiatansData, isLoading: isKegiatansLoading } = useKegiatans(undefined, 1, 100);
+  const createSubKegiatan = useCreateSubKegiatan();
+  const updateSubKegiatan = useUpdateSubKegiatan();
+  const deleteSubKegiatan = useDeleteSubKegiatan();
+
+  // Extract pagination metadata and data array
+  const subKegiatansList = subKegiatansData?.data || [];
+  const currentPageNum = subKegiatansData?.current_page || 1;
+  const lastPageNum = subKegiatansData?.last_page || 1;
+  const totalItems = subKegiatansData?.total || 0;
+
+  // Extract kegiatans data array
+  const kegiatansList = kegiatansData?.data || [];
+
+  const handleCreateSubmit = async (data: { kegiatan_id: number; kode: string; nama: string }) => {
+    await createSubKegiatan.mutateAsync(data);
+    setIsCreateModalOpen(false);
+  };
+
+  const handleEditSubmit = async (data: { kegiatan_id: number; kode: string; nama: string }) => {
+    if (selectedSubKegiatan) {
+      await updateSubKegiatan.mutateAsync({ id: selectedSubKegiatan.id, data });
+      setIsEditModalOpen(false);
+      setSelectedSubKegiatan(null);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (confirm('Apakah Anda yakin ingin menghapus sub kegiatan ini?')) {
+      await deleteSubKegiatan.mutateAsync(id);
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePerPageChange = (newPerPage: number) => {
+    setPerPage(newPerPage);
+    setCurrentPage(1);
+  };
+
+  const columns: ColumnDef<SubKegiatan>[] = [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ getValue }) => <span className="font-medium">#{getValue() as number}</span>,
+    },
+    {
+      accessorKey: 'kode',
+      header: 'Kode',
+      cell: ({ getValue }) => <span className="font-mono text-sm">{getValue() as string}</span>,
+    },
+    {
+      accessorKey: 'nama',
+      header: 'Nama Sub Kegiatan',
+      cell: ({ getValue }) => <span>{getValue() as string}</span>,
+    },
+    {
+      accessorKey: 'kegiatan.nama',
+      header: 'Kegiatan',
+      cell: ({ row }) => <span>{row.original.kegiatan?.nama}</span>,
+    },
+    {
+      id: 'actions',
+      header: 'Aksi',
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              setSelectedSubKegiatan(row.original);
+              setIsEditModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-blue-50 text-blue-700 rounded hover:bg-blue-100 transition"
+          >
+            <Edit2 size={14} />
+            Edit
+          </button>
+          <button
+            onClick={() => handleDelete(row.original.id)}
+            disabled={deleteSubKegiatan.isPending}
+            className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
+          >
+            <Trash2 size={14} />
+            Hapus
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto">
+      {/* Header */}
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Master Data - Sub Kegiatan</h1>
+        <p className="text-gray-600">Kelola sub kegiatan dalam sistem</p>
+      </div>
+
+      {/* Action Button */}
+      <div className="mb-6 flex justify-end">
+        <button
+          onClick={() => setIsCreateModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+        >
+          <Plus size={20} />
+          Tambah Sub Kegiatan
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        {isSubKegiatansLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-gray-500">Loading...</div>
+          </div>
+        ) : subKegiatansList.length === 0 ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-gray-500">Tidak ada data sub kegiatan</div>
+          </div>
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              data={subKegiatansList}
+              isLoading={isSubKegiatansLoading}
+            />
+            
+            {/* Pagination Info and Controls */}
+            <div className="border-t border-gray-200 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-sm text-gray-600">
+                  Menampilkan <span className="font-medium">{subKegiatansList.length}</span> dari{' '}
+                  <span className="font-medium">{totalItems}</span> sub kegiatan
+                </div>
+                <div className="flex items-center gap-2">
+                  <label htmlFor="per-page" className="text-sm text-gray-600">
+                    Per Halaman:
+                  </label>
+                  <select
+                    id="per-page"
+                    value={perPage}
+                    onChange={(e) => handlePerPageChange(parseInt(e.target.value))}
+                    disabled={isSubKegiatansLoading}
+                    className="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition disabled:opacity-50"
+                  >
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                  </select>
+                </div>
+              </div>
+
+              {lastPageNum > 1 && (
+                <div className="flex items-center justify-center">
+                  <Pagination
+                    currentPage={currentPageNum}
+                    lastPage={lastPageNum}
+                    onPageChange={handlePageChange}
+                  />
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Create Modal */}
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Tambah Sub Kegiatan Baru"
+        size="md"
+      >
+        <SubKegiatanForm
+          onSubmit={handleCreateSubmit}
+          isLoading={createSubKegiatan.isPending}
+          kegiatans={kegiatansList}
+          isKegiatansLoading={isKegiatansLoading}
+        />
+      </Modal>
+
+      {/* Edit Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setSelectedSubKegiatan(null);
+        }}
+        title="Edit Sub Kegiatan"
+        size="md"
+      >
+        <SubKegiatanForm
+          onSubmit={handleEditSubmit}
+          initialData={selectedSubKegiatan || undefined}
+          isLoading={updateSubKegiatan.isPending}
+          kegiatans={kegiatansList}
+          isKegiatansLoading={isKegiatansLoading}
+        />
+      </Modal>
+    </div>
+  );
+};
+
+

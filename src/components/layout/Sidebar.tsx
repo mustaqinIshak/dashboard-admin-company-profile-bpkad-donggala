@@ -13,6 +13,7 @@ import {
   MailOpen,
   Send,
   UserCog,
+  Database,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { usePermission } from '../../hooks/usePermission';
@@ -76,6 +77,17 @@ const navItems = [
     group: 'Sistem',
     items: [
       { to: '/admin-management', label: 'Kelola Admin', icon: UserCog, permissions: [MANAGE_ADMIN_USERS] },
+    ],
+  },
+  {
+    group: 'Master Data',
+    items: [
+      { to: '/master-data/bidang', label: 'Bidang', icon: Database },
+      { to: '/master-data/program', label: 'Program', icon: Database },
+      { to: '/master-data/kegiatan', label: 'Kegiatan', icon: Database },
+      { to: '/master-data/sub-kegiatan', label: 'Sub Kegiatan', icon: Database },
+      { to: '/master-data/indikator', label: 'Indikator', icon: Database },
+      { to: '/master-data/satuan', label: 'Satuan', icon: Database },
     ],
   },
   {

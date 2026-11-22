@@ -1,0 +1,218 @@
+﻿import { useState } from 'react';
+import { Plus, Edit2, Trash2 } from 'lucide-react';
+import Modal from '../../components/ui/Modal';
+import { DataTable } from '../../components/ui/DataTable';
+import Pagination from '../../components/ui/Pagination';
+import { BidangForm } from '../../components/master-data/bidang/BidangForm';
+import {
+  useBidangs,
+  useCreateBidang,
+  useUpdateBidang,
+  useDeleteBidang,
+} from '../../hooks/useMasterData';
+import type { ColumnDef } from '@tanstack/react-table';
+import type { Bidang } from '../../types';
+
+export const BidangPage = () => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedBidang, setSelectedBidang] = useState<Bidang | null>(null);
+
+  const { data: bidangsData, isLoading: isBidangsLoading } = useBidangs(currentPage, perPage);
+  const createBidang = useCreateBidang();
+  const updateBidang = useUpdateBidang();
+  const deleteBidang = useDeleteBidang();
+
+  // Extract pagination metadata and data array  
+  const bidangsList = bidangsData?.data || [];
+  const currentPageNum = bidangsData?.current_page || 1;
+  const lastPageNum = bidangsData?.last_page || 1;
+  const totalItems = bidangsData?.total || 0;
+
+  const handleCreateSubmit = async (data: { nama: string }) => {
+    await createBidang.mutateAsync(data);
+    setIsCreateModalOpen(false);
+  };
+
+  const handleEditSubmit = async (data: { nama: string }) => {
+    if (selectedBidang) {
+      await updateBidang.mutateAsync({ id: selectedBidang.id, data });
+      setIsEditModalOpen(false);
+      setSelectedBidang(null);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (confirm('Apakah Anda yakin ingin menghapus bidang ini?')) {
+      await deleteBidang.mutateAsync(id);
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePerPageChange = (newPerPage: number) => {
+    setPerPage(newPerPage);
+    setCurrentPage(1);
+  };
+
+  const columns: ColumnDef<Bidang>[] = [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ getValue }) => <span className="font-medium">#{getValue() as number}</span>,
+    },
+    {
+      accessorKey: 'nama',
+      header: 'Nama Bidang',
+      cell: ({ getValue }) => <span>{getValue() as string}</span>,
+    },
+    {
+      accessorKey: 'created_at',
+      header: 'Tanggal Dibuat',
+      cell: ({ getValue }) => {
+        const date = new Date(getValue() as string | number);
+        return <span>{date.toLocaleDateString('id-ID')}</span>;
+      },
+    },
+    {
+      id: 'actions',
+      header: 'Aksi',
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              setSelectedBidang(row.original);
+              setIsEditModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-blue-50 text-blue-700 rounded hover:bg-blue-100 transition"
+          >
+            <Edit2 size={14} />
+            Edit
+          </button>
+          <button
+            onClick={() => handleDelete(row.original.id)}
+            disabled={deleteBidang.isPending}
+            className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
+          >
+            <Trash2 size={14} />
+            Hapus
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto">
+      {/* Header */}
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Master Data - Bidang</h1>
+        <p className="text-gray-600">Kelola data bidang/organisasi dalam sistem</p>
+      </div>
+
+      {/* Action Button */}
+      <div className="mb-6 flex justify-end">
+        <button
+          onClick={() => setIsCreateModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+        >
+          <Plus size={20} />
+          Tambah Bidang
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        {isBidangsLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-gray-500">Loading...</div>
+          </div>
+        ) : bidangsList.length === 0 ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-gray-500">Tidak ada data bidang</div>
+          </div>
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              data={bidangsList}
+              isLoading={isBidangsLoading}
+            />
+            
+            {/* Pagination Info and Controls */}
+            <div className="border-t border-gray-200 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-sm text-gray-600">
+                  Menampilkan <span className="font-medium">{bidangsList.length}</span> dari{' '}
+                  <span className="font-medium">{totalItems}</span> bidang
+                </div>
+                <div className="flex items-center gap-2">
+                  <label htmlFor="per-page" className="text-sm text-gray-600">
+                    Per Halaman:
+                  </label>
+                  <select
+                    id="per-page"
+                    value={perPage}
+                    onChange={(e) => handlePerPageChange(parseInt(e.target.value))}
+                    disabled={isBidangsLoading}
+                    className="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition disabled:opacity-50"
+                  >
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                  </select>
+                </div>
+              </div>
+
+              {lastPageNum > 1 && (
+                <div className="flex items-center justify-center">
+                  <Pagination
+                    currentPage={currentPageNum}
+                    lastPage={lastPageNum}
+                    onPageChange={handlePageChange}
+                  />
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Create Modal */}
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Tambah Bidang Baru"
+        size="md"
+      >
+        <BidangForm
+          onSubmit={handleCreateSubmit}
+          isLoading={createBidang.isPending}
+        />
+      </Modal>
+
+      {/* Edit Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setSelectedBidang(null);
+        }}
+        title="Edit Bidang"
+        size="md"
+      >
+        <BidangForm
+          onSubmit={handleEditSubmit}
+          initialData={selectedBidang || undefined}
+          isLoading={updateBidang.isPending}
+        />
+      </Modal>
+    </div>
+  );
+};
+

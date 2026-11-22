@@ -26,6 +26,16 @@ import SuratKeluarFormPage from './pages/surat-keluar/SuratKeluarFormPage';
 import SuratKeluarDetailPage from './pages/surat-keluar/SuratKeluarDetailPage';
 import AdminManagementPage from './pages/admin-management/AdminManagementPage';
 
+// Master Data Pages
+import {
+  BidangPage,
+  ProgramPage,
+  KegiatanPage,
+  SubKegiatanPage,
+  IndikatorPage,
+  SatuanPage,
+} from './pages/master-data';
+
 // Permission constants
 import {
   MANAGE_PROFILE,
@@ -106,6 +116,14 @@ function App() {
               <Route element={<PermissionProtectedRoute permission={MANAGE_ADMIN_USERS} />}>
                 <Route path="/admin-management" element={<AdminManagementPage />} />
               </Route>
+
+              {/* ── Master Data ──────────────────────────────────────── */}
+              <Route path="/master-data/bidang" element={<BidangPage />} />
+              <Route path="/master-data/program" element={<ProgramPage />} />
+              <Route path="/master-data/kegiatan" element={<KegiatanPage />} />
+              <Route path="/master-data/sub-kegiatan" element={<SubKegiatanPage />} />
+              <Route path="/master-data/indikator" element={<IndikatorPage />} />
+              <Route path="/master-data/satuan" element={<SatuanPage />} />
             </Route>
           </Route>
           <Route path="/forbidden" element={<ForbiddenPage />} />

@@ -4,6 +4,15 @@ import type {
   LoginCredentials,
   AuthUser,
   ChangePasswordData,
+  Bidang,
+  Program,
+  Kegiatan,
+  SubKegiatan,
+  Indikator,
+  Satuan,
+  ApiListResponse,
+  ApiDetailResponse,
+  ApiCreateResponse,
 } from '../types';
 
 export const authApi = {
@@ -174,4 +183,93 @@ export const adminManagementApi = {
   syncRoles: (id: number, data: { roles: number[] }) =>
     api.put(`/admin/admins/${id}/roles`, data),
   delete: (id: number) => api.delete(`/admin/admins/${id}`),
+};
+
+// Master Data APIs
+export const bidangApi = {
+  getAll: (page = 1, perPage = 10) =>
+    api.get<ApiListResponse<Bidang>>('/bidang', { params: { page, per_page: perPage } }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<Bidang>>(`/bidang/${id}`),
+  create: (data: { nama: string }) =>
+    api.post<ApiCreateResponse<Bidang>>('/bidang', data),
+  update: (id: number, data: { nama: string }) =>
+    api.put<ApiDetailResponse<Bidang>>(`/bidang/${id}`, data),
+  delete: (id: number) =>
+    api.delete(`/bidang/${id}`),
+};
+
+export const programApi = {
+  getAll: (bidangId?: number, page = 1, perPage = 10) =>
+    api.get<ApiListResponse<Program>>('/program', {
+      params: { ...(bidangId && { bidang_id: bidangId }), page, per_page: perPage },
+    }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<Program>>(`/program/${id}`),
+  create: (data: { kode: string; nama: string }) =>
+    api.post<ApiCreateResponse<Program>>('/program', data),
+  update: (id: number, data: { kode: string; nama: string }) =>
+    api.put<ApiDetailResponse<Program>>(`/program/${id}`, data),
+  attachBidang: (id: number, bidangId: number) =>
+    api.post(`/program/${id}/attach-bidang`, { bidang_id: bidangId }),
+  detachBidang: (id: number, bidangId: number) =>
+    api.post(`/program/${id}/detach-bidang`, { bidang_id: bidangId }),
+  delete: (id: number) =>
+    api.delete(`/program/${id}`),
+};
+
+export const kegiatanApi = {
+  getAll: (programId?: number, page = 1, perPage = 10) =>
+    api.get<ApiListResponse<Kegiatan>>('/kegiatan', {
+      params: { ...(programId && { program_id: programId }), page, per_page: perPage },
+    }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<Kegiatan>>(`/kegiatan/${id}`),
+  create: (data: { program_id: number; kode: string; nama: string }) =>
+    api.post<ApiCreateResponse<Kegiatan>>('/kegiatan', data),
+  update: (id: number, data: { program_id: number; kode: string; nama: string }) =>
+    api.put<ApiDetailResponse<Kegiatan>>(`/kegiatan/${id}`, data),
+  delete: (id: number) =>
+    api.delete(`/kegiatan/${id}`),
+};
+
+export const subKegiatanApi = {
+  getAll: (kegiatanId?: number, page = 1, perPage = 10) =>
+    api.get<ApiListResponse<SubKegiatan>>('/subkegiatan', {
+      params: { ...(kegiatanId && { kegiatan_id: kegiatanId }), page, per_page: perPage },
+    }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<SubKegiatan>>(`/subkegiatan/${id}`),
+  create: (data: { kegiatan_id: number; kode: string; nama: string }) =>
+    api.post<ApiCreateResponse<SubKegiatan>>('/subkegiatan', data),
+  update: (id: number, data: { kegiatan_id: number; kode: string; nama: string }) =>
+    api.put<ApiDetailResponse<SubKegiatan>>(`/subkegiatan/${id}`, data),
+  delete: (id: number) =>
+    api.delete(`/subkegiatan/${id}`),
+};
+
+export const indikatorApi = {
+  getAll: (page = 1, perPage = 50) =>
+    api.get<ApiListResponse<Indikator>>('/indikator', { params: { page, per_page: perPage } }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<Indikator>>(`/indikator/${id}`),
+  create: (data: { nama: string }) =>
+    api.post<ApiCreateResponse<Indikator>>('/indikator', data),
+  update: (id: number, data: { nama: string }) =>
+    api.put<ApiDetailResponse<Indikator>>(`/indikator/${id}`, data),
+  delete: (id: number) =>
+    api.delete(`/indikator/${id}`),
+};
+
+export const satuanApi = {
+  getAll: (page = 1, perPage = 50) =>
+    api.get<ApiListResponse<Satuan>>('/satuan', { params: { page, per_page: perPage } }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<Satuan>>(`/satuan/${id}`),
+  create: (data: { nama: string }) =>
+    api.post<ApiCreateResponse<Satuan>>('/satuan', data),
+  update: (id: number, data: { nama: string }) =>
+    api.put<ApiDetailResponse<Satuan>>(`/satuan/${id}`, data),
+  delete: (id: number) =>
+    api.delete(`/satuan/${id}`),
 };

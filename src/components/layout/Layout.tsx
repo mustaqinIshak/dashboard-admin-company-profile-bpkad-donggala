@@ -12,6 +12,12 @@ const pageTitles: Record<string, string> = {
   '/layanan': 'Manajemen Layanan',
   '/kontak': 'Pesan Masuk',
   '/akun': 'Akun Saya',
+  '/master-data/bidang': 'Master Data - Bidang',
+  '/master-data/program': 'Master Data - Program',
+  '/master-data/kegiatan': 'Master Data - Kegiatan',
+  '/master-data/sub-kegiatan': 'Master Data - Sub Kegiatan',
+  '/master-data/indikator': 'Master Data - Indikator',
+  '/master-data/satuan': 'Master Data - Satuan',
 };
 
 const Layout: React.FC = () => {

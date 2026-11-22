@@ -1,0 +1,1 @@
+﻿export { IndikatorForm } from './IndikatorForm';

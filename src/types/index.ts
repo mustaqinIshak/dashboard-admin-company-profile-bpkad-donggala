@@ -231,3 +231,96 @@ export interface ChangePasswordData {
   new_password: string;
   new_password_confirmation: string;
 }
+
+// Master Data Types
+export interface Program {
+  id: number;
+  kode: string;
+  nama: string;
+  bidangs: Bidang[];
+  kegiatans?: Kegiatan[];
+  indikators?: Indikator[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Bidang {
+  id: number;
+  nama: string;
+  pivot?: {
+    created_at: string;
+    updated_at: string;
+  };
+  created_at?: string;
+  updated_at?: string;
+  programs?: Program[];
+}
+
+export interface Kegiatan {
+  id: number;
+  program_id: number;
+  kode: string;
+  nama: string;
+  created_at: string;
+  updated_at: string;
+  program?: Program;
+  subkegiatans?: SubKegiatan[];
+  indikators?: Indikator[];
+}
+
+export interface SubKegiatan {
+  id: number;
+  kegiatan_id: number;
+  kode: string;
+  nama: string;
+  created_at: string;
+  updated_at: string;
+  kegiatan?: Kegiatan;
+  indikators?: Indikator[];
+}
+
+export interface Indikator {
+  id: number;
+  nama: string;
+  created_at: string;
+  updated_at: string;
+  programs?: Program[];
+  kegiatans?: Kegiatan[];
+  subkegiatans?: SubKegiatan[];
+}
+
+export interface Satuan {
+  id: number;
+  nama: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiListResponse<T> {
+  success: boolean;
+  data: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+    data: T[];
+    next_page_url: string | null;
+    prev_page_url: string | null;
+    links: Array<{
+      url: string | null;
+      label: string;
+      active: boolean;
+    }>;
+  };
+}
+
+export interface ApiDetailResponse<T> {
+  success: boolean;
+  data: T;
+}
+
+export interface ApiCreateResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}
