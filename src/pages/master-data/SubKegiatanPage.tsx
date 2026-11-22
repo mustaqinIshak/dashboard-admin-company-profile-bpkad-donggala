@@ -17,11 +17,12 @@ import type { SubKegiatan } from '../../types';
 export const SubKegiatanPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedSubKegiatan, setSelectedSubKegiatan] = useState<SubKegiatan | null>(null);
 
-  const { data: subKegiatansData, isLoading: isSubKegiatansLoading } = useSubKegiatans(undefined, currentPage, perPage);
+  const { data: subKegiatansData, isLoading: isSubKegiatansLoading } = useSubKegiatans(undefined, currentPage, perPage, searchQuery);
   const { data: kegiatansData, isLoading: isKegiatansLoading } = useKegiatans(undefined, 1, 100);
   const createSubKegiatan = useCreateSubKegiatan();
   const updateSubKegiatan = useUpdateSubKegiatan();
@@ -53,6 +54,11 @@ export const SubKegiatanPage = () => {
     if (confirm('Apakah Anda yakin ingin menghapus sub kegiatan ini?')) {
       await deleteSubKegiatan.mutateAsync(id);
     }
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCurrentPage(1); // Reset to first page when searching
   };
 
   const handlePageChange = (page: number) => {
@@ -121,8 +127,26 @@ export const SubKegiatanPage = () => {
         <p className="text-gray-600">Kelola sub kegiatan dalam sistem</p>
       </div>
 
-      {/* Action Button */}
-      <div className="mb-6 flex justify-end">
+      {/* Search and Action Bar */}
+      <div className="mb-6 flex gap-4 items-end">
+        <form onSubmit={handleSearch} className="flex-1 max-w-md">
+          <div className="relative">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari sub kegiatan..."
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+            />
+            <button
+              type="submit"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition"
+            >
+              Cari
+            </button>
+          </div>
+        </form>
+
         <button
           onClick={() => setIsCreateModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"

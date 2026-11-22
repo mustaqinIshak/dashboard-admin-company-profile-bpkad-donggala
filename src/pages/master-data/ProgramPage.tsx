@@ -19,11 +19,12 @@ import type { Program } from '../../types';
 export const ProgramPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
 
-  const { data: programsData, isLoading: isProgramsLoading } = usePrograms(undefined, currentPage, perPage);
+  const { data: programsData, isLoading: isProgramsLoading } = usePrograms(undefined, currentPage, perPage, searchQuery);
   const { data: bidangsData, isLoading: isBidangsLoading } = useBidangs(1, 100);
   const createProgram = useCreateProgram();
   const updateProgram = useUpdateProgram();
@@ -107,6 +108,11 @@ export const ProgramPage = () => {
     }
   };
 
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCurrentPage(1); // Reset to first page when searching
+  };
+
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -187,8 +193,26 @@ export const ProgramPage = () => {
         <p className="text-gray-600">Kelola program dan asosiasi bidang dalam sistem (Many-to-Many)</p>
       </div>
 
-      {/* Action Button */}
-      <div className="mb-6 flex justify-end">
+      {/* Search and Action Bar */}
+      <div className="mb-6 flex gap-4 items-end">
+        <form onSubmit={handleSearch} className="flex-1 max-w-md">
+          <div className="relative">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari program..."
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+            />
+            <button
+              type="submit"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition"
+            >
+              Cari
+            </button>
+          </div>
+        </form>
+
         <button
           onClick={() => setIsCreateModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"

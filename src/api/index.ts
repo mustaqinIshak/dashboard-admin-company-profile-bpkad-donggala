@@ -187,8 +187,8 @@ export const adminManagementApi = {
 
 // Master Data APIs
 export const bidangApi = {
-  getAll: (page = 1, perPage = 10) =>
-    api.get<ApiListResponse<Bidang>>('/bidang', { params: { page, per_page: perPage } }),
+  getAll: (page = 1, perPage = 10, search?: string) =>
+    api.get<ApiListResponse<Bidang>>('/bidang', { params: { page, per_page: perPage, ...(search && { search }) } }),
   getById: (id: number) =>
     api.get<ApiDetailResponse<Bidang>>(`/bidang/${id}`),
   create: (data: { nama: string }) =>
@@ -200,9 +200,9 @@ export const bidangApi = {
 };
 
 export const programApi = {
-  getAll: (bidangId?: number, page = 1, perPage = 10) =>
+  getAll: (bidangId?: number, page = 1, perPage = 10, search?: string) =>
     api.get<ApiListResponse<Program>>('/program', {
-      params: { ...(bidangId && { bidang_id: bidangId }), page, per_page: perPage },
+      params: { ...(bidangId && { bidang_id: bidangId }), page, per_page: perPage, ...(search && { search }) },
     }),
   getById: (id: number) =>
     api.get<ApiDetailResponse<Program>>(`/program/${id}`),
@@ -219,9 +219,9 @@ export const programApi = {
 };
 
 export const kegiatanApi = {
-  getAll: (programId?: number, page = 1, perPage = 10) =>
+  getAll: (programId?: number, page = 1, perPage = 10, search?: string) =>
     api.get<ApiListResponse<Kegiatan>>('/kegiatan', {
-      params: { ...(programId && { program_id: programId }), page, per_page: perPage },
+      params: { ...(programId && { program_id: programId }), page, per_page: perPage, ...(search && { search }) },
     }),
   getById: (id: number) =>
     api.get<ApiDetailResponse<Kegiatan>>(`/kegiatan/${id}`),
@@ -234,9 +234,9 @@ export const kegiatanApi = {
 };
 
 export const subKegiatanApi = {
-  getAll: (kegiatanId?: number, page = 1, perPage = 10) =>
+  getAll: (kegiatanId?: number, page = 1, perPage = 10, search?: string) =>
     api.get<ApiListResponse<SubKegiatan>>('/subkegiatan', {
-      params: { ...(kegiatanId && { kegiatan_id: kegiatanId }), page, per_page: perPage },
+      params: { ...(kegiatanId && { kegiatan_id: kegiatanId }), page, per_page: perPage, ...(search && { search }) },
     }),
   getById: (id: number) =>
     api.get<ApiDetailResponse<SubKegiatan>>(`/subkegiatan/${id}`),
@@ -249,8 +249,8 @@ export const subKegiatanApi = {
 };
 
 export const indikatorApi = {
-  getAll: (page = 1, perPage = 50) =>
-    api.get<ApiListResponse<Indikator>>('/indikator', { params: { page, per_page: perPage } }),
+  getAll: (page = 1, perPage = 50, search?: string) =>
+    api.get<ApiListResponse<Indikator>>('/indikator', { params: { page, per_page: perPage, ...(search && { search }) } }),
   getById: (id: number) =>
     api.get<ApiDetailResponse<Indikator>>(`/indikator/${id}`),
   create: (data: { nama: string }) =>
@@ -262,8 +262,8 @@ export const indikatorApi = {
 };
 
 export const satuanApi = {
-  getAll: (page = 1, perPage = 50) =>
-    api.get<ApiListResponse<Satuan>>('/satuan', { params: { page, per_page: perPage } }),
+  getAll: (page = 1, perPage = 50, search?: string) =>
+    api.get<ApiListResponse<Satuan>>('/satuan', { params: { page, per_page: perPage, ...(search && { search }) } }),
   getById: (id: number) =>
     api.get<ApiDetailResponse<Satuan>>(`/satuan/${id}`),
   create: (data: { nama: string }) =>

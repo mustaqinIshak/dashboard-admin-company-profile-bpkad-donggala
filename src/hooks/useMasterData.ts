@@ -11,10 +11,10 @@ import {
 
 // ============ BIDANG HOOKS ============
 
-export const useBidangs = (page = 1, perPage = 10) => {
+export const useBidangs = (page = 1, perPage = 10, search?: string) => {
   return useQuery({
-    queryKey: ['bidangs', page, perPage],
-    queryFn: () => bidangApi.getAll(page, perPage),
+    queryKey: ['bidangs', page, perPage, search],
+    queryFn: () => bidangApi.getAll(page, perPage, search),
     select: (response) => response.data.data,
   });
 };
@@ -72,10 +72,10 @@ export const useDeleteBidang = () => {
 
 // ============ PROGRAM HOOKS ============
 
-export const usePrograms = (bidangId?: number, page = 1, perPage = 10) => {
+export const usePrograms = (bidangId?: number, page = 1, perPage = 10, search?: string) => {
   return useQuery({
-    queryKey: ['programs', bidangId, page, perPage],
-    queryFn: () => programApi.getAll(bidangId, page, perPage),
+    queryKey: ['programs', bidangId, page, perPage, search],
+    queryFn: () => programApi.getAll(bidangId, page, perPage, search),
     select: (response) => response.data.data,
   });
 };
@@ -161,10 +161,10 @@ export const useDeleteProgram = () => {
 };
 
 // Kegiatan Hooks
-export const useKegiatans = (programId?: number, page = 1, perPage = 10) => {
+export const useKegiatans = (programId?: number, page = 1, perPage = 10, search?: string) => {
   return useQuery({
-    queryKey: ['kegiatans', programId, page, perPage],
-    queryFn: () => kegiatanApi.getAll(programId, page, perPage),
+    queryKey: ['kegiatans', programId, page, perPage, search],
+    queryFn: () => kegiatanApi.getAll(programId, page, perPage, search),
     select: (response) => response.data.data,
   });
 };
@@ -222,10 +222,10 @@ export const useDeleteKegiatan = () => {
 };
 
 // SubKegiatan Hooks
-export const useSubKegiatans = (kegiatanId?: number, page = 1, perPage = 10) => {
+export const useSubKegiatans = (kegiatanId?: number, page = 1, perPage = 10, search?: string) => {
   return useQuery({
-    queryKey: ['subkegiatans', kegiatanId, page, perPage],
-    queryFn: () => subKegiatanApi.getAll(kegiatanId, page, perPage),
+    queryKey: ['subkegiatans', kegiatanId, page, perPage, search],
+    queryFn: () => subKegiatanApi.getAll(kegiatanId, page, perPage, search),
     select: (response) => response.data.data,
   });
 };
@@ -283,10 +283,10 @@ export const useDeleteSubKegiatan = () => {
 };
 
 // Indikator Hooks
-export const useIndikators = (page = 1, perPage = 50) => {
+export const useIndikators = (page = 1, perPage = 50, search?: string) => {
   return useQuery({
-    queryKey: ['indikators', page, perPage],
-    queryFn: () => indikatorApi.getAll(page, perPage),
+    queryKey: ['indikators', page, perPage, search],
+    queryFn: () => indikatorApi.getAll(page, perPage, search),
     select: (response) => response.data.data,
   });
 };
@@ -344,10 +344,10 @@ export const useDeleteIndikator = () => {
 };
 
 // Satuan Hooks
-export const useSatuans = (page = 1, perPage = 50) => {
+export const useSatuans = (page = 1, perPage = 50, search?: string) => {
   return useQuery({
-    queryKey: ['satuans', page, perPage],
-    queryFn: () => satuanApi.getAll(page, perPage),
+    queryKey: ['satuans', page, perPage, search],
+    queryFn: () => satuanApi.getAll(page, perPage, search),
     select: (response) => response.data.data,
   });
 };
