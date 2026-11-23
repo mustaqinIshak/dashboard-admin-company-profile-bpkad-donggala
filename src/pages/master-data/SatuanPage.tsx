@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { SatuanForm } from '../../components/master-data/satuan/SatuanForm';
@@ -19,6 +20,7 @@ export const SatuanPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedSatuan, setSelectedSatuan] = useState<Satuan | null>(null);
 
   const { data: satuansData, isLoading: isSatuansLoading } = useSatuans(currentPage, perPage, searchQuery);
@@ -45,9 +47,16 @@ export const SatuanPage = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm('Apakah Anda yakin ingin menghapus satuan ini?')) {
-      await deleteSatuan.mutateAsync(id);
+  const handleDeleteClick = (satuan: Satuan) => {
+    setSelectedSatuan(satuan);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (selectedSatuan) {
+      await deleteSatuan.mutateAsync(selectedSatuan.id);
+      setIsDeleteModalOpen(false);
+      setSelectedSatuan(null);
     }
   };
 
@@ -100,7 +109,7 @@ export const SatuanPage = () => {
             Edit
           </button>
           <button
-            onClick={() => handleDelete(row.original.id)}
+            onClick={() => handleDeleteClick(row.original)}
             disabled={deleteSatuan.isPending}
             className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
           >
@@ -236,6 +245,20 @@ export const SatuanPage = () => {
           isLoading={updateSatuan.isPending}
         />
       </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedSatuan(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Satuan"
+        message="Apakah Anda yakin ingin menghapus satuan ini?"
+        itemName={selectedSatuan?.nama}
+        isLoading={deleteSatuan.isPending}
+      />
     </div>
   );
 };

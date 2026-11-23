@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { IndikatorForm } from '../../components/master-data/indikator/IndikatorForm';
@@ -19,6 +20,7 @@ export const IndikatorPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedIndikator, setSelectedIndikator] = useState<Indikator | null>(null);
 
   const { data: indikatorsData, isLoading: isIndikatorsLoading } = useIndikators(currentPage, perPage, searchQuery);
@@ -45,9 +47,16 @@ export const IndikatorPage = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm('Apakah Anda yakin ingin menghapus indikator ini?')) {
-      await deleteIndikator.mutateAsync(id);
+  const handleDeleteClick = (indikator: Indikator) => {
+    setSelectedIndikator(indikator);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (selectedIndikator) {
+      await deleteIndikator.mutateAsync(selectedIndikator.id);
+      setIsDeleteModalOpen(false);
+      setSelectedIndikator(null);
     }
   };
 
@@ -102,7 +111,7 @@ export const IndikatorPage = () => {
             Edit
           </button>
           <button
-            onClick={() => handleDelete(row.original.id)}
+            onClick={() => handleDeleteClick(row.original)}
             disabled={deleteIndikator.isPending}
             className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
           >
@@ -238,6 +247,20 @@ export const IndikatorPage = () => {
           isLoading={updateIndikator.isPending}
         />
       </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedIndikator(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Indikator"
+        message="Apakah Anda yakin ingin menghapus indikator ini?"
+        itemName={selectedIndikator?.nama}
+        isLoading={deleteIndikator.isPending}
+      />
     </div>
   );
 };

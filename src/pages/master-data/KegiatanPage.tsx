@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { KegiatanForm } from '../../components/master-data/kegiatan/KegiatanForm';
@@ -20,6 +21,7 @@ export const KegiatanPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedKegiatan, setSelectedKegiatan] = useState<Kegiatan | null>(null);
 
   const { data: kegiatansData, isLoading: isKegiatansLoading } = useKegiatans(undefined, currentPage, perPage, searchQuery);
@@ -50,9 +52,16 @@ export const KegiatanPage = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm('Apakah Anda yakin ingin menghapus kegiatan ini?')) {
-      await deleteKegiatan.mutateAsync(id);
+  const handleDeleteClick = (kegiatan: Kegiatan) => {
+    setSelectedKegiatan(kegiatan);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (selectedKegiatan) {
+      await deleteKegiatan.mutateAsync(selectedKegiatan.id);
+      setIsDeleteModalOpen(false);
+      setSelectedKegiatan(null);
     }
   };
 
@@ -107,7 +116,7 @@ export const KegiatanPage = () => {
             Edit
           </button>
           <button
-            onClick={() => handleDelete(row.original.id)}
+            onClick={() => handleDeleteClick(row.original)}
             disabled={deleteKegiatan.isPending}
             className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
           >
@@ -247,6 +256,20 @@ export const KegiatanPage = () => {
           isProgramsLoading={isProgramsLoading}
         />
       </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedKegiatan(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Kegiatan"
+        message="Apakah Anda yakin ingin menghapus kegiatan ini?"
+        itemName={selectedKegiatan?.nama}
+        isLoading={deleteKegiatan.isPending}
+      />
     </div>
   );
 };

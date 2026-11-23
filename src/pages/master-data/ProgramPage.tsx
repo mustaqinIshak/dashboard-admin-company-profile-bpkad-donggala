@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { ProgramFormM2M } from '../../components/master-data/program/ProgramFormM2M';
@@ -22,6 +23,7 @@ export const ProgramPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
 
   const { data: programsData, isLoading: isProgramsLoading } = usePrograms(undefined, currentPage, perPage, searchQuery);
@@ -102,9 +104,16 @@ export const ProgramPage = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm('Apakah Anda yakin ingin menghapus program ini?')) {
-      await deleteProgram.mutateAsync(id);
+  const handleDeleteClick = (program: Program) => {
+    setSelectedProgram(program);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (selectedProgram) {
+      await deleteProgram.mutateAsync(selectedProgram.id);
+      setIsDeleteModalOpen(false);
+      setSelectedProgram(null);
     }
   };
 
@@ -173,7 +182,7 @@ export const ProgramPage = () => {
             Edit
           </button>
           <button
-            onClick={() => handleDelete(row.original.id)}
+            onClick={() => handleDeleteClick(row.original)}
             disabled={deleteProgram.isPending}
             className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
           >
@@ -313,6 +322,20 @@ export const ProgramPage = () => {
           isBidangsLoading={isBidangsLoading}
         />
       </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedProgram(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Program"
+        message="Apakah Anda yakin ingin menghapus program ini?"
+        itemName={selectedProgram?.nama}
+        isLoading={deleteProgram.isPending}
+      />
     </div>
   );
 };

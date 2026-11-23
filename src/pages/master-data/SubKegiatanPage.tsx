@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { SubKegiatanForm } from '../../components/master-data/subkegiatan/SubKegiatanForm';
@@ -20,6 +21,7 @@ export const SubKegiatanPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedSubKegiatan, setSelectedSubKegiatan] = useState<SubKegiatan | null>(null);
 
   const { data: subKegiatansData, isLoading: isSubKegiatansLoading } = useSubKegiatans(undefined, currentPage, perPage, searchQuery);
@@ -50,9 +52,16 @@ export const SubKegiatanPage = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm('Apakah Anda yakin ingin menghapus sub kegiatan ini?')) {
-      await deleteSubKegiatan.mutateAsync(id);
+  const handleDeleteClick = (subKegiatan: SubKegiatan) => {
+    setSelectedSubKegiatan(subKegiatan);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (selectedSubKegiatan) {
+      await deleteSubKegiatan.mutateAsync(selectedSubKegiatan.id);
+      setIsDeleteModalOpen(false);
+      setSelectedSubKegiatan(null);
     }
   };
 
@@ -107,7 +116,7 @@ export const SubKegiatanPage = () => {
             Edit
           </button>
           <button
-            onClick={() => handleDelete(row.original.id)}
+            onClick={() => handleDeleteClick(row.original)}
             disabled={deleteSubKegiatan.isPending}
             className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
           >
@@ -247,6 +256,20 @@ export const SubKegiatanPage = () => {
           isKegiatansLoading={isKegiatansLoading}
         />
       </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedSubKegiatan(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Sub Kegiatan"
+        message="Apakah Anda yakin ingin menghapus sub kegiatan ini?"
+        itemName={selectedSubKegiatan?.nama}
+        isLoading={deleteSubKegiatan.isPending}
+      />
     </div>
   );
 };

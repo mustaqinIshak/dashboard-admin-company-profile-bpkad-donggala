@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { BidangForm } from '../../components/master-data/bidang/BidangForm';
@@ -19,6 +20,7 @@ export const BidangPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedBidang, setSelectedBidang] = useState<Bidang | null>(null);
 
   const { data: bidangsData, isLoading: isBidangsLoading } = useBidangs(currentPage, perPage, searchQuery);
@@ -45,9 +47,16 @@ export const BidangPage = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm('Apakah Anda yakin ingin menghapus bidang ini?')) {
-      await deleteBidang.mutateAsync(id);
+  const handleDeleteClick = (bidang: Bidang) => {
+    setSelectedBidang(bidang);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (selectedBidang) {
+      await deleteBidang.mutateAsync(selectedBidang.id);
+      setIsDeleteModalOpen(false);
+      setSelectedBidang(null);
     }
   };
 
@@ -100,7 +109,7 @@ export const BidangPage = () => {
             Edit
           </button>
           <button
-            onClick={() => handleDelete(row.original.id)}
+            onClick={() => handleDeleteClick(row.original)}
             disabled={deleteBidang.isPending}
             className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-red-50 text-red-700 rounded hover:bg-red-100 transition disabled:opacity-50"
           >
@@ -236,6 +245,20 @@ export const BidangPage = () => {
           isLoading={updateBidang.isPending}
         />
       </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedBidang(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Bidang"
+        message="Apakah Anda yakin ingin menghapus bidang ini?"
+        itemName={selectedBidang?.nama}
+        isLoading={deleteBidang.isPending}
+      />
     </div>
   );
 };
