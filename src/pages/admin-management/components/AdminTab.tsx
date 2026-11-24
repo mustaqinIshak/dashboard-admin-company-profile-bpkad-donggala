@@ -71,10 +71,10 @@ const AdminTab: React.FC = () => {
       const res = await userBidangApi.getByUserId(selectedAdminId!);
       return res.data;
     },
-    enabled: !!selectedAdminId && isEditMode,
+    enabled: false, // Endpoint not available on backend yet
   });
 
-  const userBidangsData = userBidangsResponse?.data?.data;
+  const userBidangsData = userBidangsResponse?.data?.data || [];
 
   const handleRoleChange = (roleId: number) => {
     setFormData(prev => {
