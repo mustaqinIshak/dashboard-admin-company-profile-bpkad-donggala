@@ -157,7 +157,7 @@ const AdminTab: React.FC = () => {
 
   const assignBidangMutation = useMutation({
     mutationFn: ({ userId, bidangId }: { userId: number, bidangId: number }) =>
-      userBidangApi.assign(userId, { bidang_id: bidangId }),
+      userBidangApi.assign(userId, { bidang_id: bidangId, is_primary: false }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-bidangs'] });
     },
@@ -195,14 +195,29 @@ const AdminTab: React.FC = () => {
         const toAdd = formData.bidangs.filter((b: number) => !currentBidangs.includes(b));
         const toRemove = currentBidangs.filter((b: number) => !formData.bidangs.includes(b));
         
+        let bidangError = false;
         for (const bidangId of toAdd) {
-          await assignBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
+          try {
+            await assignBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
+          } catch (err) {
+            bidangError = true;
+            console.error('Error assigning bidang:', err);
+          }
         }
         for (const bidangId of toRemove) {
-          await revokeBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
+          try {
+            await revokeBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
+          } catch (err) {
+            bidangError = true;
+            console.error('Error revoking bidang:', err);
+          }
         }
         
-        toast.success('Admin berhasil diperbarui');
+        if (!bidangError) {
+          toast.success('Admin berhasil diperbarui');
+        } else {
+          toast.warning('Admin diperbarui tapi ada error pada bidang. Silakan refresh halaman.');
+        }
         setIsModalOpen(false);
       } catch (e) {
         // Error handling inside mutations
