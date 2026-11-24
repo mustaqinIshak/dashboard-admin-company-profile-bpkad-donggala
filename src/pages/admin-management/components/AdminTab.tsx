@@ -191,17 +191,15 @@ const AdminTab: React.FC = () => {
         await syncRolesMutation.mutateAsync({ id: selectedAdminId, data: { roles: formData.roles } });
         
         // Handle bidang changes
-        if (userBidangsData) {
-          const currentBidangs = userBidangsData.map((ub: any) => ub.bidang_id);
-          const toAdd = formData.bidangs.filter((b: number) => !currentBidangs.includes(b));
-          const toRemove = currentBidangs.filter((b: number) => !formData.bidangs.includes(b));
-          
-          for (const bidangId of toAdd) {
-            await assignBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
-          }
-          for (const bidangId of toRemove) {
-            await revokeBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
-          }
+        const currentBidangs = userBidangsData ? userBidangsData.map((ub: any) => ub.bidang_id) : [];
+        const toAdd = formData.bidangs.filter((b: number) => !currentBidangs.includes(b));
+        const toRemove = currentBidangs.filter((b: number) => !formData.bidangs.includes(b));
+        
+        for (const bidangId of toAdd) {
+          await assignBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
+        }
+        for (const bidangId of toRemove) {
+          await revokeBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
         }
         
         toast.success('Admin berhasil diperbarui');
