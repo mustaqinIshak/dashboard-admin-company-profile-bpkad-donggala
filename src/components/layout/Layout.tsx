@@ -18,6 +18,7 @@ const pageTitles: Record<string, string> = {
   '/master-data/sub-kegiatan': 'Master Data - Sub Kegiatan',
   '/master-data/indikator': 'Master Data - Indikator',
   '/master-data/satuan': 'Master Data - Satuan',
+  '/kerangka-kinerja': 'Kerangka Kinerja',
 };
 
 const Layout: React.FC = () => {

@@ -1,9 +1,9 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Trash2, Shield, User, Key, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, Shield, User, Key, Search, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { adminManagementApi, roleManagementApi } from '../../../api';
+import { adminManagementApi, roleManagementApi, userBidangApi, bidangApi } from '../../../api';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import Modal from '../../../components/ui/Modal';
@@ -23,21 +23,7 @@ const AdminTab: React.FC = () => {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-management', { page, per_page: perPage, search: debouncedSearch }],
-    queryFn: () => adminManagementApi.getAll({
-      page,
-      per_page: perPage,
-      search: debouncedSearch || undefined,
-    }).then(res => res.data.data),
-  });
-
-  const { data: rolesData } = useQuery({
-    queryKey: ['role-management'],
-    queryFn: () => roleManagementApi.getAll().then((res) => res.data.data),
-  });
-
-  // Modal & Form State
+  // Modal & Form State - Declared before queries that depend on them
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedAdminId, setSelectedAdminId] = useState<number | null>(null);
@@ -47,7 +33,47 @@ const AdminTab: React.FC = () => {
     email: '',
     password: '',
     roles: [] as number[],
+    bidangs: [] as number[],
   });
+
+  // Queries
+  const { data: adminResponse, isLoading } = useQuery({
+    queryKey: ['admin-management', { page, per_page: perPage, search: debouncedSearch }],
+    queryFn: async () => {
+      const res = await adminManagementApi.getAll({
+        page,
+        per_page: perPage,
+        search: debouncedSearch || undefined,
+      });
+      return res.data;
+    },
+  });
+
+  const data = adminResponse?.data;
+
+  const { data: rolesData } = useQuery({
+    queryKey: ['role-management'],
+    queryFn: () => roleManagementApi.getAll().then((res) => res.data.data),
+  });
+
+  const { data: bidangsData } = useQuery<any, Error, any[]>({
+    queryKey: ['bidang-list-all'],
+    queryFn: async () => {
+      return await bidangApi.getAll(1, 100);
+    },
+    select: (response: any) => response.data.data,
+  });
+
+  const { data: userBidangsResponse } = useQuery({
+    queryKey: ['user-bidangs', selectedAdminId],
+    queryFn: async () => {
+      const res = await userBidangApi.getByUserId(selectedAdminId!);
+      return res.data;
+    },
+    enabled: !!selectedAdminId && isEditMode,
+  });
+
+  const userBidangsData = userBidangsResponse?.data?.data;
 
   const handleRoleChange = (roleId: number) => {
     setFormData(prev => {
@@ -60,10 +86,21 @@ const AdminTab: React.FC = () => {
     });
   };
 
+  const handleBidangChange = (bidangId: number) => {
+    setFormData(prev => {
+      const isSelected = prev.bidangs.includes(bidangId);
+      if (isSelected) {
+        return { ...prev, bidangs: prev.bidangs.filter(b => b !== bidangId) };
+      } else {
+        return { ...prev, bidangs: [...prev.bidangs, bidangId] };
+      }
+    });
+  };
+
   const openAddModal = () => {
     setIsEditMode(false);
     setSelectedAdminId(null);
-    setFormData({ name: '', email: '', password: '', roles: [] });
+    setFormData({ name: '', email: '', password: '', roles: [], bidangs: [] });
     setIsModalOpen(true);
   };
 
@@ -75,13 +112,27 @@ const AdminTab: React.FC = () => {
       email: admin.email,
       password: '',
       roles: admin.roles?.map((r: any) => r.id) || [],
+      bidangs: [],
     });
     setIsModalOpen(true);
   };
 
+  // Update formData bidangs when userBidangsData is loaded
+  useEffect(() => {
+    if (isEditMode && userBidangsData) {
+      setFormData(prev => ({
+        ...prev,
+        bidangs: userBidangsData.map((ub: any) => ub.bidang_id),
+      }));
+    }
+  }, [userBidangsData, isEditMode]);
+
   // Mutations
   const createMutation = useMutation({
-    mutationFn: (data: typeof formData) => adminManagementApi.create(data),
+    mutationFn: (data: typeof formData) => {
+      const { bidangs, ...adminData } = data;
+      return adminManagementApi.create(adminData);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-management'] });
       toast.success('Admin berhasil ditambahkan');
@@ -103,6 +154,24 @@ const AdminTab: React.FC = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-management'] }),
   });
 
+  const assignBidangMutation = useMutation({
+    mutationFn: ({ userId, bidangId }: { userId: number, bidangId: number }) =>
+      userBidangApi.assign(userId, { bidang_id: bidangId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-bidangs'] });
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.message || 'Gagal assign bidang'),
+  });
+
+  const revokeBidangMutation = useMutation({
+    mutationFn: ({ userId, bidangId }: { userId: number, bidangId: number }) =>
+      userBidangApi.revoke(userId, bidangId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-bidangs'] });
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.message || 'Gagal cabut akses bidang'),
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.roles.length === 0) {
@@ -114,10 +183,26 @@ const AdminTab: React.FC = () => {
       const payload: any = { ...formData };
       if (!payload.password) delete payload.password;
       delete payload.roles; // Roles are handled separately
+      delete payload.bidangs; // Bidangs are handled separately
       
       try {
         await updateMutation.mutateAsync({ id: selectedAdminId, data: payload });
         await syncRolesMutation.mutateAsync({ id: selectedAdminId, data: { roles: formData.roles } });
+        
+        // Handle bidang changes
+        if (userBidangsData) {
+          const currentBidangs = userBidangsData.map((ub: any) => ub.bidang_id);
+          const toAdd = formData.bidangs.filter((b: number) => !currentBidangs.includes(b));
+          const toRemove = currentBidangs.filter((b: number) => !formData.bidangs.includes(b));
+          
+          for (const bidangId of toAdd) {
+            await assignBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
+          }
+          for (const bidangId of toRemove) {
+            await revokeBidangMutation.mutateAsync({ userId: selectedAdminId, bidangId });
+          }
+        }
+        
         toast.success('Admin berhasil diperbarui');
         setIsModalOpen(false);
       } catch (e) {
@@ -128,7 +213,23 @@ const AdminTab: React.FC = () => {
         toast.error('Password wajib diisi untuk admin baru');
         return;
       }
-      createMutation.mutate(formData);
+      
+      try {
+        const response = await createMutation.mutateAsync(formData);
+        
+        // Assign bidangs to new admin
+        const newAdminId = response.data?.data?.id;
+        if (formData.bidangs.length > 0 && newAdminId) {
+          for (const bidangId of formData.bidangs) {
+            await assignBidangMutation.mutateAsync({ userId: newAdminId, bidangId });
+          }
+        }
+        
+        toast.success('Admin berhasil ditambahkan');
+        setIsModalOpen(false);
+      } catch (e) {
+        // Error handling
+      }
     }
   };
 
@@ -183,7 +284,7 @@ const AdminTab: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data?.data?.map((admin: any) => (
+                {data?.map((admin: any) => (
                   <tr key={admin.id} className="hover:bg-gray-50/50">
                     <td className="px-6 py-4 font-medium text-gray-900 flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">
@@ -211,7 +312,7 @@ const AdminTab: React.FC = () => {
                     </td>
                   </tr>
                 ))}
-                {(!data?.data || data.data.length === 0) && (
+                {(!data || data.length === 0) && (
                   <tr>
                     <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
                       Tidak ada admin ditemukan
@@ -224,14 +325,14 @@ const AdminTab: React.FC = () => {
         )}
       </div>
 
-      {data?.meta && data.meta.last_page > 1 && (
+      {adminResponse?.meta && adminResponse.meta.last_page > 1 && (
         <div className="mt-4 flex justify-between items-center bg-white px-6 py-4 rounded-lg shadow-sm border border-gray-100">
           <span className="text-sm text-gray-700">
-            Total {data.meta.total} pengguna
+            Total {adminResponse.meta.total} pengguna
           </span>
           <Pagination 
             currentPage={page}
-            lastPage={data.meta.last_page}
+            lastPage={adminResponse.meta.last_page}
             onPageChange={setPage}
           />
         </div>
@@ -285,9 +386,32 @@ const AdminTab: React.FC = () => {
             <p className="text-xs text-gray-500 mt-2">Pilih role sesuai bidang tugas untuk membatasi akses pada menu sidebar.</p>
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+              <Building2 className="w-4 h-4" /> Penetapan Bidang
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 p-4 border rounded-lg max-h-48 overflow-y-auto">
+              {bidangsData?.map((bidang: any) => (
+                <label key={bidang.id} className="flex items-center space-x-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.bidangs.includes(bidang.id)}
+                    onChange={() => handleBidangChange(bidang.id)}
+                    className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4"
+                  />
+                  <span className="text-sm text-gray-700">{bidang.nama}</span>
+                </label>
+              ))}
+              {!bidangsData && (
+                <span className="text-sm text-gray-500">Memuat bidangs...</span>
+              )}
+            </div>
+            <p className="text-xs text-gray-500 mt-2">Pilih bidang yang akan diakses oleh admin ini. Admin dapat mengakses data sesuai bidang yang di-assign.</p>
+          </div>
+
           <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Batal</Button>
-            <Button type="submit" isLoading={createMutation.isPending || updateMutation.isPending || syncRolesMutation.isPending}>
+            <Button type="submit" isLoading={createMutation.isPending || updateMutation.isPending || syncRolesMutation.isPending || assignBidangMutation.isPending || revokeBidangMutation.isPending}>
               {isEditMode ? 'Simpan Perubahan' : 'Tambah Admin'}
             </Button>
           </div>

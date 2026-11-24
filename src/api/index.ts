@@ -13,6 +13,16 @@ import type {
   ApiListResponse,
   ApiDetailResponse,
   ApiCreateResponse,
+  TahapanAnggaran,
+  KerangkaKinerja,
+  RiwayatPaguKinerja,
+  CreateTahapanAnggaranPayload,
+  UpdateTahapanAnggaranPayload,
+  CreateKerangkaKinerjaPayload,
+  UpdateKerangkaKinerjaPayload,
+  UserBidang,
+  AssignBidangPayload,
+  UpdateUserBidangPayload,
 } from '../types';
 
 export const authApi = {
@@ -272,4 +282,59 @@ export const satuanApi = {
     api.put<ApiDetailResponse<Satuan>>(`/satuan/${id}`, data),
   delete: (id: number) =>
     api.delete(`/satuan/${id}`),
+};
+
+// Kerangka Kinerja & Tahapan Anggaran APIs
+export const tahapanAnggaranApi = {
+  getAll: (tahun?: number, page = 1, perPage = 10) =>
+    api.get<ApiListResponse<TahapanAnggaran>>('/tahapan-anggaran', {
+      params: { ...(tahun && { tahun }), page, per_page: perPage },
+    }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<TahapanAnggaran>>(`/tahapan-anggaran/${id}`),
+  create: (data: CreateTahapanAnggaranPayload) =>
+    api.post<ApiCreateResponse<TahapanAnggaran>>('/tahapan-anggaran', data),
+  update: (id: number, data: UpdateTahapanAnggaranPayload) =>
+    api.put<ApiCreateResponse<TahapanAnggaran>>(`/tahapan-anggaran/${id}`, data),
+  cloneFrom: (targetId: number, sourceId: number) =>
+    api.post<ApiCreateResponse<{ cloned_records: number; source_tahapan_id: number; target_tahapan_id: number }>>(
+      `/tahapan-anggaran/${targetId}/clone-from/${sourceId}`
+    ),
+  delete: (id: number) =>
+    api.delete(`/tahapan-anggaran/${id}`),
+};
+
+export const kerangkaKinerjaApi = {
+  getAll: (tahun?: number, bidangId?: number, page = 1, perPage = 50) =>
+    api.get<ApiListResponse<KerangkaKinerja>>('/kerangka-kinerja', {
+      params: { ...(tahun && { tahun }), ...(bidangId && { bidang_id: bidangId }), page, per_page: perPage },
+    }),
+  getById: (id: number) =>
+    api.get<ApiDetailResponse<KerangkaKinerja>>(`/kerangka-kinerja/${id}`),
+  create: (data: CreateKerangkaKinerjaPayload) =>
+    api.post<ApiCreateResponse<KerangkaKinerja>>('/kerangka-kinerja', data),
+  update: (id: number, data: UpdateKerangkaKinerjaPayload) =>
+    api.put<ApiCreateResponse<KerangkaKinerja>>(`/kerangka-kinerja/${id}`, data),
+  getRiwayatPagu: (id: number) =>
+    api.get<ApiListResponse<RiwayatPaguKinerja>>(`/kerangka-kinerja/${id}/riwayat`),
+  delete: (id: number) =>
+    api.delete(`/kerangka-kinerja/${id}`),
+};
+
+// User Bidang APIs
+export const userBidangApi = {
+  getByUserId: (userId: number, page = 1, perPage = 10) =>
+    api.get<ApiListResponse<UserBidang>>(`/admin/users/${userId}/bidangs`, {
+      params: { page, per_page: perPage },
+    }),
+  getById: (userId: number, id: number) =>
+    api.get<ApiDetailResponse<UserBidang>>(`/admin/users/${userId}/bidangs/${id}`),
+  assign: (userId: number, data: AssignBidangPayload) =>
+    api.post<ApiCreateResponse<UserBidang>>(`/admin/users/${userId}/bidangs`, data),
+  update: (userId: number, bidangId: number, data: UpdateUserBidangPayload) =>
+    api.put<ApiCreateResponse<UserBidang>>(`/admin/users/${userId}/bidangs/${bidangId}`, data),
+  setPrimary: (userId: number, bidangId: number) =>
+    api.patch<ApiCreateResponse<UserBidang>>(`/admin/users/${userId}/bidangs/${bidangId}/set-primary`),
+  revoke: (userId: number, bidangId: number) =>
+    api.delete(`/admin/users/${userId}/bidangs/${bidangId}`),
 };

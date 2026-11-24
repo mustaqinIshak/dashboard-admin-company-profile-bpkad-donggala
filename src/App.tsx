@@ -36,6 +36,10 @@ import {
   SatuanPage,
 } from './pages/master-data';
 
+// Kerangka Kinerja Pages
+import { KerangkaKinerjaPage } from './pages/kerangka-kinerja';
+import CreateKerangkaPage from './pages/kerangka-kinerja/CreatePage';
+
 // Permission constants
 import {
   MANAGE_PROFILE,
@@ -124,6 +128,10 @@ function App() {
               <Route path="/master-data/sub-kegiatan" element={<SubKegiatanPage />} />
               <Route path="/master-data/indikator" element={<IndikatorPage />} />
               <Route path="/master-data/satuan" element={<SatuanPage />} />
+
+              {/* ── Kerangka Kinerja ───────────────────────────────── */}
+              <Route path="/kerangka-kinerja" element={<KerangkaKinerjaPage />} />
+              <Route path="/kerangka-kinerja/create" element={<CreateKerangkaPage />} />
             </Route>
           </Route>
           <Route path="/forbidden" element={<ForbiddenPage />} />

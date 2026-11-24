@@ -1,0 +1,474 @@
+import { useState } from 'react';
+import { Plus, Edit2, Trash2, Copy } from 'lucide-react';
+import Modal from '../../components/ui/Modal';
+import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
+import { DataTable } from '../../components/ui/DataTable';
+import Pagination from '../../components/ui/Pagination';
+import { TahapanAnggaranForm, KerangkaKinerjaForm } from '../../components/kerangka-kinerja';
+import {
+  useTahapanAnggarans,
+  useCreateTahapanAnggaran,
+  useUpdateTahapanAnggaran,
+  useDeleteTahapanAnggaran,
+  useCloneTahapanAnggaran,
+  useKerangkaKinerjas,
+  useCreateKerangkaKinerja,
+  useUpdateKerangkaKinerja,
+  useDeleteKerangkaKinerja,
+} from '../../hooks/useKerangkaKinerja';
+import { useBidangs, usePrograms, useIndikators } from '../../hooks/useMasterData';
+import type { ColumnDef } from '@tanstack/react-table';
+import type { TahapanAnggaran, KerangkaKinerja, CreateTahapanAnggaranPayload, CreateKerangkaKinerjaPayload } from '../../types';
+
+export const KerangkaKinerjaPage = () => {
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
+  
+  // Tahapan Anggaran state
+  const [isTahapanModalOpen, setIsTahapanModalOpen] = useState(false);
+  const [isEditTahapanModalOpen, setIsEditTahapanModalOpen] = useState(false);
+  const [isDeleteTahapanModalOpen, setIsDeleteTahapanModalOpen] = useState(false);
+  const [isCloneTahapanModalOpen, setIsCloneTahapanModalOpen] = useState(false);
+  const [selectedTahapan, setSelectedTahapan] = useState<TahapanAnggaran | null>(null);
+  const [cloneSourceTahapan, setCloneSourceTahapan] = useState<TahapanAnggaran | null>(null);
+  const [cloneTargetTahapan, setCloneTargetTahapan] = useState<TahapanAnggaran | null>(null);
+
+  // Kerangka Kinerja state
+  const [isKerangkaModalOpen, setIsKerangkaModalOpen] = useState(false);
+  const [isEditKerangkaModalOpen, setIsEditKerangkaModalOpen] = useState(false);
+  const [isDeleteKerangkaModalOpen, setIsDeleteKerangkaModalOpen] = useState(false);
+  const [selectedKerangka, setSelectedKerangka] = useState<KerangkaKinerja | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // API queries
+  const { data: tahapansData } = useTahapanAnggarans(selectedYear, 1, 100);
+  const { data: bidangsData } = useBidangs(1, 1000);
+  const { data: programsData } = usePrograms(selectedBidangId, 1, 1000);
+  const { data: kerangkaData } = useKerangkaKinerjas(selectedYear, selectedBidangId, currentPage, 50);
+  const { data: indikatorData } = useIndikators(1, 1000);
+  
+  // API mutations
+  const createTahapan = useCreateTahapanAnggaran();
+  const updateTahapan = useUpdateTahapanAnggaran();
+  const deleteTahapan = useDeleteTahapanAnggaran();
+  const cloneTahapan = useCloneTahapanAnggaran();
+  const createKerangka = useCreateKerangkaKinerja();
+  const updateKerangka = useUpdateKerangkaKinerja();
+  const deleteKerangka = useDeleteKerangkaKinerja();
+
+  const tahapanList = tahapansData?.data || [];
+  const bidangList = bidangsData?.data || [];
+  const programList = programsData?.data || [];
+  const indikatorList = indikatorData?.data || [];
+
+  // Tahapan Handlers
+  const handleCreateTahapan = async (data: CreateTahapanAnggaranPayload) => {
+    await createTahapan.mutateAsync(data);
+    setIsTahapanModalOpen(false);
+  };
+
+  const handleEditTahapan = (tahapan: TahapanAnggaran) => {
+    setSelectedTahapan(tahapan);
+    setIsEditTahapanModalOpen(true);
+  };
+
+  const handleUpdateTahapan = async (data: CreateTahapanAnggaranPayload) => {
+    if (selectedTahapan) {
+      await updateTahapan.mutateAsync({ id: selectedTahapan.id, data });
+      setIsEditTahapanModalOpen(false);
+      setSelectedTahapan(null);
+    }
+  };
+
+  const handleDeleteTahapan = (tahapan: TahapanAnggaran) => {
+    setSelectedTahapan(tahapan);
+    setIsDeleteTahapanModalOpen(true);
+  };
+
+  const handleConfirmDeleteTahapan = async () => {
+    if (selectedTahapan) {
+      await deleteTahapan.mutateAsync(selectedTahapan.id);
+      setIsDeleteTahapanModalOpen(false);
+      setSelectedTahapan(null);
+    }
+  };
+
+  const handleCloneTahapan = (tahapan: TahapanAnggaran) => {
+    setCloneTargetTahapan(tahapan);
+    setIsCloneTahapanModalOpen(true);
+  };
+
+  const handleConfirmClone = async () => {
+    if (cloneSourceTahapan && cloneTargetTahapan) {
+      await cloneTahapan.mutateAsync({
+        sourceId: cloneSourceTahapan.id,
+        targetId: cloneTargetTahapan.id,
+      });
+      setIsCloneTahapanModalOpen(false);
+      setCloneSourceTahapan(null);
+      setCloneTargetTahapan(null);
+    }
+  };
+
+  // Kerangka Handlers
+  const handleCreateKerangka = async (data: CreateKerangkaKinerjaPayload) => {
+    await createKerangka.mutateAsync(data);
+    setIsKerangkaModalOpen(false);
+  };
+
+  const handleEditKerangka = (kerangka: KerangkaKinerja) => {
+    setSelectedKerangka(kerangka);
+    setIsEditKerangkaModalOpen(true);
+  };
+
+  const handleUpdateKerangka = async (data: CreateKerangkaKinerjaPayload) => {
+    if (selectedKerangka) {
+      await updateKerangka.mutateAsync({ id: selectedKerangka.id, data });
+      setIsEditKerangkaModalOpen(false);
+      setSelectedKerangka(null);
+    }
+  };
+
+  const handleDeleteKerangka = (kerangka: KerangkaKinerja) => {
+    setSelectedKerangka(kerangka);
+    setIsDeleteKerangkaModalOpen(true);
+  };
+
+  const handleConfirmDeleteKerangka = async () => {
+    if (selectedKerangka) {
+      await deleteKerangka.mutateAsync(selectedKerangka.id);
+      setIsDeleteKerangkaModalOpen(false);
+      setSelectedKerangka(null);
+    }
+  };
+
+  // Table columns for Tahapan Anggaran
+  const tahapanColumns: ColumnDef<TahapanAnggaran>[] = [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ getValue }) => <span className="font-medium">#{getValue() as number}</span>,
+    },
+    {
+      accessorKey: 'nama_tahapan',
+      header: 'Nama Tahapan',
+      cell: ({ getValue }) => <span>{getValue() as string}</span>,
+    },
+    {
+      accessorKey: 'urutan',
+      header: 'Urutan',
+      cell: ({ getValue }) => {
+        const urutan = getValue() as number;
+        const labels: Record<number, string> = { 1: 'Murni', 2: 'Pergeseran', 3: 'Perubahan APBD' };
+        return <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">{labels[urutan]}</span>;
+      },
+    },
+    {
+      accessorKey: 'berlaku_mulai_triwulan',
+      header: 'Berlaku Mulai',
+      cell: ({ getValue }) => <span>Triwulan {getValue() as number}</span>,
+    },
+    {
+      accessorKey: 'is_active',
+      header: 'Status',
+      cell: ({ getValue }) => (
+        <span className={getValue() ? 'bg-green-100 text-green-800 px-2 py-1 rounded text-sm font-semibold' : 'bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm'}>
+          {getValue() ? '✓ Aktif' : 'Tidak Aktif'}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'kerangka_kinerjas_count',
+      header: 'Total Kerangka',
+      cell: ({ getValue }): React.ReactNode => <span>{(getValue() as number) || 0}</span>,
+    },
+    {
+      id: 'actions',
+      header: 'Aksi',
+      cell: ({ row }) => {
+        return (
+          <div className="flex gap-2">
+            <button
+              onClick={() => handleEditTahapan(row.original)}
+              className="text-blue-600 hover:text-blue-900 p-1"
+              title="Edit"
+            >
+              <Edit2 size={18} />
+            </button>
+            <button
+              onClick={() => handleCloneTahapan(row.original)}
+              className="text-green-600 hover:text-green-900 p-1"
+              title="Clone"
+            >
+              <Copy size={18} />
+            </button>
+            <button
+              onClick={() => handleDeleteTahapan(row.original)}
+              className="text-red-600 hover:text-red-900 p-1"
+              title="Delete"
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
+
+  // Table columns for Kerangka Kinerja
+  const kerangkaColumns: ColumnDef<KerangkaKinerja>[] = [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ getValue }) => <span className="font-medium">#{getValue() as number}</span>,
+    },
+    {
+      accessorKey: 'jenis_level',
+      header: 'Level',
+      cell: ({ getValue }) => {
+        const level = getValue() as string;
+        const labels: Record<string, string> = {
+          program: 'Program',
+          kegiatan: 'Kegiatan',
+          sub_kegiatan: 'Sub Kegiatan',
+        };
+        return <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm">{labels[level]}</span>;
+      },
+    },
+    {
+      accessorKey: 'program',
+      header: 'Program',
+      cell: ({ row }) => (
+        <span>{row.original.program?.nama || '-'}</span>
+      ),
+    },
+    {
+      accessorKey: 'target_capaian',
+      header: 'Target',
+      cell: ({ getValue, row }): React.ReactNode => (
+        <span>{getValue() as string} {row.original.satuan}</span>
+      ),
+    },
+    {
+      accessorKey: 'pagu_indikatif',
+      header: 'Pagu Indikatif',
+      cell: ({ getValue }) => {
+        const value = parseFloat(getValue() as string);
+        return <span>Rp {value.toLocaleString('id-ID')}</span>;
+      },
+    },
+    {
+      id: 'actions',
+      header: 'Aksi',
+      cell: ({ row }) => {
+        return (
+          <div className="flex gap-2">
+            <button
+              onClick={() => handleEditKerangka(row.original)}
+              className="text-blue-600 hover:text-blue-900 p-1"
+              title="Edit"
+            >
+              <Edit2 size={18} />
+            </button>
+            <button
+              onClick={() => handleDeleteKerangka(row.original)}
+              className="text-red-600 hover:text-red-900 p-1"
+              title="Delete"
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">📊 Kerangka Kinerja</h1>
+        <p className="text-gray-600">Kelola tahapan anggaran dan kerangka kinerja organisasi</p>
+      </div>
+
+      {/* Year Selection */}
+      <div className="mb-6 flex gap-4 items-center">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Tahun Anggaran</label>
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+            className="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {[2024, 2025, 2026, 2027, 2028].map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          onClick={() => setIsTahapanModalOpen(true)}
+          className="mt-6 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md flex items-center gap-2 transition-colors"
+        >
+          <Plus size={20} /> Buat Tahapan
+        </button>
+      </div>
+
+      {/* Tahapan Anggaran Section */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Tahapan Anggaran</h2>
+        <div className="overflow-x-auto">
+          <DataTable columns={tahapanColumns} data={tahapanList} />
+        </div>
+      </div>
+
+      {/* Bidang Selection */}
+      <div className="mb-6">
+        <label className="block text-sm font-medium text-gray-700 mb-2">Filter Bidang</label>
+        <select
+          value={selectedBidangId || ''}
+          onChange={(e) => setSelectedBidangId(e.target.value ? parseInt(e.target.value) : undefined)}
+          className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Semua Bidang</option>
+          {bidangList.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.nama}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Kerangka Kinerja Section */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-bold text-gray-900">Kerangka Kinerja</h2>
+          <button
+            onClick={() => setIsKerangkaModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md flex items-center gap-2 transition-colors"
+          >
+            <Plus size={20} /> Buat Kerangka
+          </button>
+        </div>
+        <div className="overflow-x-auto">
+          <DataTable columns={kerangkaColumns} data={kerangkaData?.data || []} />
+        </div>
+        {kerangkaData && (
+          <div className="mt-4">
+            <Pagination
+              currentPage={currentPage}
+              lastPage={kerangkaData.last_page}
+              onPageChange={setCurrentPage}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Modals */}
+      {/* Create Tahapan Modal */}
+      <Modal isOpen={isTahapanModalOpen} onClose={() => setIsTahapanModalOpen(false)} title="Buat Tahapan Anggaran">
+        <TahapanAnggaranForm
+          onSubmit={handleCreateTahapan}
+          isLoading={createTahapan.isPending}
+        />
+      </Modal>
+
+      {/* Edit Tahapan Modal */}
+      <Modal isOpen={isEditTahapanModalOpen} onClose={() => setIsEditTahapanModalOpen(false)} title="Edit Tahapan Anggaran">
+        {selectedTahapan && (
+          <TahapanAnggaranForm
+            initialData={selectedTahapan}
+            onSubmit={handleUpdateTahapan}
+            isLoading={updateTahapan.isPending}
+          />
+        )}
+      </Modal>
+
+      {/* Delete Tahapan Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteTahapanModalOpen}
+        onClose={() => setIsDeleteTahapanModalOpen(false)}
+        onConfirm={handleConfirmDeleteTahapan}
+        title="Hapus Tahapan Anggaran"
+        message={`Apakah Anda yakin ingin menghapus tahapan "${selectedTahapan?.nama_tahapan}"?`}
+        isLoading={deleteTahapan.isPending}
+      />
+
+      {/* Clone Tahapan Modal */}
+      <Modal isOpen={isCloneTahapanModalOpen} onClose={() => setIsCloneTahapanModalOpen(false)} title="Clone Data Tahapan">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Tahapan Sumber (dari mana data akan dicopy)
+            </label>
+            <select
+              value={cloneSourceTahapan?.id || ''}
+              onChange={(e) => {
+                const tahapan = tahapanList.find((t) => t.id === parseInt(e.target.value));
+                setCloneSourceTahapan(tahapan || null);
+              }}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Pilih Tahapan Sumber</option>
+              {tahapanList
+                .filter((t) => t.id !== cloneTargetTahapan?.id)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nama_tahapan}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
+            Tahapan Tujuan: <strong>{cloneTargetTahapan?.nama_tahapan}</strong>
+          </div>
+          <button
+            onClick={handleConfirmClone}
+            disabled={!cloneSourceTahapan || cloneTahapan.isPending}
+            className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-medium py-2 px-4 rounded-md transition-colors"
+          >
+            {cloneTahapan.isPending ? 'Proses Clone...' : 'Clone Data'}
+          </button>
+        </div>
+      </Modal>
+
+      {/* Create Kerangka Modal */}
+      <Modal isOpen={isKerangkaModalOpen} onClose={() => setIsKerangkaModalOpen(false)} title="Buat Kerangka Kinerja" size="lg">
+        <KerangkaKinerjaForm
+          onSubmit={handleCreateKerangka}
+          isLoading={createKerangka.isPending}
+          bidangs={bidangList}
+          programs={programList}
+          indikators={indikatorList}
+          onBidangChange={setSelectedBidangId}
+        />
+      </Modal>
+
+      {/* Edit Kerangka Modal */}
+      <Modal isOpen={isEditKerangkaModalOpen} onClose={() => setIsEditKerangkaModalOpen(false)} title="Edit Kerangka Kinerja" size="lg">
+        {selectedKerangka && (
+          <KerangkaKinerjaForm
+            initialData={selectedKerangka}
+            onSubmit={handleUpdateKerangka}
+            isLoading={updateKerangka.isPending}
+            bidangs={bidangList}
+            programs={programList}
+            indikators={indikatorList}
+            onBidangChange={setSelectedBidangId}
+          />
+        )}
+      </Modal>
+
+      {/* Delete Kerangka Modal */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteKerangkaModalOpen}
+        onClose={() => setIsDeleteKerangkaModalOpen(false)}
+        onConfirm={handleConfirmDeleteKerangka}
+        title="Hapus Kerangka Kinerja"
+        message={`Apakah Anda yakin ingin menghapus kerangka kinerja ini?`}
+        isLoading={deleteKerangka.isPending}
+      />
+    </div>
+  );
+};

@@ -14,6 +14,7 @@ import {
   Send,
   UserCog,
   Database,
+  BarChart3,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { usePermission } from '../../hooks/usePermission';
@@ -88,6 +89,12 @@ const navItems = [
       { to: '/master-data/sub-kegiatan', label: 'Sub Kegiatan', icon: Database },
       { to: '/master-data/indikator', label: 'Indikator', icon: Database },
       { to: '/master-data/satuan', label: 'Satuan', icon: Database },
+    ],
+  },
+  {
+    group: 'Perencanaan',
+    items: [
+      { to: '/kerangka-kinerja', label: 'Kerangka Kinerja', icon: BarChart3 },
     ],
   },
   {

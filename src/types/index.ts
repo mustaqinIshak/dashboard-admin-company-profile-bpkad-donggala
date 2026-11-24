@@ -324,3 +324,127 @@ export interface ApiCreateResponse<T> {
   message: string;
   data: T;
 }
+
+// Kerangka Kinerja Types
+export interface TahapanAnggaran {
+  id: number;
+  tahun_anggaran: number;
+  nama_tahapan: string;
+  urutan: number;
+  berlaku_mulai_triwulan: number;
+  is_active: boolean;
+  kerangka_kinerjas_count?: number;
+  riwayat_pagu_kinerjas_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RiwayatPaguKinerja {
+  id: number;
+  kerangka_kinerja_id: number;
+  tahapan_anggaran_id: number;
+  tahapan_nama: string;
+  target_capaian: string;
+  pagu_anggaran: string;
+  dasar_perubahan?: string;
+  created_at: string;
+}
+
+export interface RealisasiKinerja {
+  id: number;
+  kerangka_kinerja_id: number;
+  triwulan: number;
+  realisasi_capaian: string;
+  realisasi_anggaran: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KerangkaKinerja {
+  id: number;
+  tahun_anggaran: number;
+  bidang_id: number;
+  program_id: number;
+  kegiatan_id?: number;
+  sub_kegiatan_id?: number;
+  jenis_level: 'program' | 'kegiatan' | 'sub_kegiatan';
+  indikator_id?: number;
+  sifat_indikator: 'kumulatif' | 'non_kumulatif';
+  target_capaian: string;
+  satuan: string;
+  pagu_indikatif: string;
+  bidang?: Bidang;
+  program?: Program;
+  kegiatan?: Kegiatan;
+  sub_kegiatan?: SubKegiatan;
+  indikator?: Indikator;
+  riwayat_pagu_kinerjas?: RiwayatPaguKinerja[];
+  realisasi_kinerjas?: RealisasiKinerja[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateKerangkaKinerjaPayload {
+  tahun_anggaran: number;
+  bidang_id: number;
+  program_id: number;
+  kegiatan_id?: number;
+  sub_kegiatan_id?: number;
+  jenis_level: 'program' | 'kegiatan' | 'sub_kegiatan';
+  indikator_id?: number;
+  sifat_indikator: 'kumulatif' | 'non_kumulatif';
+  target_capaian: number;
+  satuan: string;
+  pagu_indikatif: number;
+}
+
+export interface UpdateKerangkaKinerjaPayload {
+  tahun_anggaran?: number;
+  bidang_id?: number;
+  program_id?: number;
+  kegiatan_id?: number;
+  sub_kegiatan_id?: number;
+  jenis_level?: 'program' | 'kegiatan' | 'sub_kegiatan';
+  indikator_id?: number;
+  sifat_indikator?: 'kumulatif' | 'non_kumulatif';
+  target_capaian?: number;
+  satuan?: string;
+  pagu_indikatif?: number;
+}
+
+export interface CreateTahapanAnggaranPayload {
+  tahun_anggaran: number;
+  nama_tahapan: string;
+  urutan: number;
+  berlaku_mulai_triwulan: number;
+  is_active?: boolean;
+}
+
+export interface UpdateTahapanAnggaranPayload {
+  tahun_anggaran?: number;
+  nama_tahapan?: string;
+  urutan?: number;
+  berlaku_mulai_triwulan?: number;
+  is_active?: boolean;
+}
+
+// User Bidang Types (Bidang Assignment untuk User)
+export interface UserBidang {
+  id: number;
+  user_id: number;
+  bidang_id: number;
+  is_primary: boolean;
+  bidang?: Bidang;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssignBidangPayload {
+  bidang_id: number;
+  is_primary?: boolean;
+}
+
+export interface UpdateUserBidangPayload {
+  bidang_id?: number;
+  is_primary?: boolean;
+}
