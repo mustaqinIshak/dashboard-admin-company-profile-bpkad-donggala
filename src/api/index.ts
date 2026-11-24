@@ -324,17 +324,17 @@ export const kerangkaKinerjaApi = {
 // User Bidang APIs
 export const userBidangApi = {
   getByUserId: (userId: number, page = 1, perPage = 10) =>
-    api.get<ApiListResponse<UserBidang>>(`/admin/users/${userId}/bidangs`, {
+    api.get<ApiListResponse<UserBidang>>(`/users/${userId}/bidangs`, {
       params: { page, per_page: perPage },
     }),
   getById: (userId: number, id: number) =>
-    api.get<ApiDetailResponse<UserBidang>>(`/admin/users/${userId}/bidangs/${id}`),
+    api.get<ApiDetailResponse<UserBidang>>(`/users/${userId}/bidangs/${id}`),
   assign: (userId: number, data: AssignBidangPayload) =>
-    api.post<ApiCreateResponse<UserBidang>>(`/admin/users/${userId}/bidangs`, data),
+    api.post<ApiCreateResponse<UserBidang>>(`/users/${userId}/bidangs`, data),
   update: (userId: number, bidangId: number, data: UpdateUserBidangPayload) =>
-    api.put<ApiCreateResponse<UserBidang>>(`/admin/users/${userId}/bidangs/${bidangId}`, data),
+    api.put<ApiCreateResponse<UserBidang>>(`/users/${userId}/bidangs/${bidangId}`, data),
   setPrimary: (userId: number, bidangId: number) =>
-    api.patch<ApiCreateResponse<UserBidang>>(`/admin/users/${userId}/bidangs/${bidangId}/set-primary`),
+    api.patch<ApiCreateResponse<UserBidang>>(`/users/${userId}/bidangs/${bidangId}/set-primary`),
   revoke: (userId: number, bidangId: number) =>
-    api.delete(`/admin/users/${userId}/bidangs/${bidangId}`),
+    api.delete(`/users/${userId}/bidangs/${bidangId}`),
 };

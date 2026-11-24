@@ -71,7 +71,7 @@ const AdminTab: React.FC = () => {
       const res = await userBidangApi.getByUserId(selectedAdminId!);
       return res.data;
     },
-    enabled: false, // Endpoint not available on backend yet
+    enabled: !!selectedAdminId && isEditMode,
   });
 
   const userBidangsData = userBidangsResponse?.data?.data || [];
