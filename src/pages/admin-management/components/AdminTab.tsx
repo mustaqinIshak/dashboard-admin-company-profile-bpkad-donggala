@@ -45,7 +45,7 @@ const AdminTab: React.FC = () => {
         per_page: perPage,
         search: debouncedSearch || undefined,
       });
-      return res.data;
+      return res.data.data;
     },
   });
 
