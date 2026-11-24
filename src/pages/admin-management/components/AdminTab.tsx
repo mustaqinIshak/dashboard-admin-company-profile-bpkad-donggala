@@ -27,6 +27,7 @@ const AdminTab: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedAdminId, setSelectedAdminId] = useState<number | null>(null);
+  const [selectedAdmin, setSelectedAdmin] = useState<any>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -65,16 +66,7 @@ const AdminTab: React.FC = () => {
     },
   });
 
-  const { data: userBidangsResponse } = useQuery({
-    queryKey: ['user-bidangs', selectedAdminId],
-    queryFn: async () => {
-      const res = await userBidangApi.getByUserId(selectedAdminId!);
-      return res.data;
-    },
-    enabled: !!selectedAdminId && isEditMode,
-  });
-
-  const userBidangsData = userBidangsResponse?.data?.data;
+  const userBidangsData = selectedAdmin?.bidangs?.map((ub: any) => ({ bidang_id: ub.bidang_id }));
 
   const handleRoleChange = (roleId: number) => {
     setFormData(prev => {
@@ -101,6 +93,7 @@ const AdminTab: React.FC = () => {
   const openAddModal = () => {
     setIsEditMode(false);
     setSelectedAdminId(null);
+    setSelectedAdmin(null);
     setFormData({ name: '', email: '', password: '', roles: [], bidangs: [] });
     setIsModalOpen(true);
   };
@@ -108,27 +101,17 @@ const AdminTab: React.FC = () => {
   const openEditModal = (admin: any) => {
     setIsEditMode(true);
     setSelectedAdminId(admin.id);
+    setSelectedAdmin(admin);
     setFormData({
       name: admin.name,
       email: admin.email,
       password: '',
       roles: admin.roles?.map((r: any) => r.id) || [],
-      bidangs: [],
+      bidangs: admin.bidangs?.map((b: any) => b.bidang_id) || [],
     });
     setIsModalOpen(true);
   };
 
-  // Update formData bidangs when userBidangsData is loaded
-  useEffect(() => {
-    if (isEditMode && userBidangsData && userBidangsData.length > 0) {
-      setFormData(prev => ({
-        ...prev,
-        bidangs: userBidangsData.map((ub: any) => ub.bidang_id),
-      }));
-    }
-  }, [userBidangsData?.length, isEditMode]);
-
-  // Mutations
   const createMutation = useMutation({
     mutationFn: (data: typeof formData) => {
       const { bidangs, ...adminData } = data;
@@ -294,6 +277,7 @@ const AdminTab: React.FC = () => {
                   <th className="px-6 py-4">Pengguna</th>
                   <th className="px-6 py-4">Email</th>
                   <th className="px-6 py-4">Roles (Akses)</th>
+                  <th className="px-6 py-4">Bidang</th>
                   <th className="px-6 py-4 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -316,6 +300,19 @@ const AdminTab: React.FC = () => {
                         ))}
                       </div>
                     </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {admin.bidangs && admin.bidangs.length > 0 ? (
+                          admin.bidangs.map((bidang: any) => (
+                            <span key={bidang.id} className="inline-flex items-center gap-1 bg-green-50 text-green-700 px-2 py-0.5 rounded text-xs font-medium border border-green-100">
+                              <Building2 className="w-3 h-3" /> {bidang.bidang?.nama}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-gray-500">-</span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 text-right">
                       <Button variant="outline" size="sm" className="mr-2" onClick={() => openEditModal(admin)}>
                         <Edit className="w-4 h-4" />
@@ -328,7 +325,7 @@ const AdminTab: React.FC = () => {
                 ))}
                 {(!data || data.length === 0) && (
                   <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
                       Tidak ada admin ditemukan
                     </td>
                   </tr>
