@@ -37,7 +37,7 @@ const AdminTab: React.FC = () => {
   });
 
   // Queries
-  const { data: adminResponse, isLoading } = useQuery({
+  const { data: adminResponse, isLoading } = useQuery<any, Error, any>({
     queryKey: ['admin-management', { page, per_page: perPage, search: debouncedSearch }],
     queryFn: async () => {
       const res = await adminManagementApi.getAll({
@@ -49,7 +49,7 @@ const AdminTab: React.FC = () => {
     },
   });
 
-  const data = adminResponse?.data || [];
+  const data = (adminResponse?.data as any[]) || [];
   const meta = adminResponse?.meta;
 
   const { data: rolesData } = useQuery({
