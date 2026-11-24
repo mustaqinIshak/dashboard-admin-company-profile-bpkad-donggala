@@ -74,7 +74,7 @@ const AdminTab: React.FC = () => {
     enabled: !!selectedAdminId && isEditMode,
   });
 
-  const userBidangsData = userBidangsResponse?.data?.data || [];
+  const userBidangsData = userBidangsResponse?.data?.data;
 
   const handleRoleChange = (roleId: number) => {
     setFormData(prev => {
@@ -120,13 +120,13 @@ const AdminTab: React.FC = () => {
 
   // Update formData bidangs when userBidangsData is loaded
   useEffect(() => {
-    if (isEditMode && userBidangsData) {
+    if (isEditMode && userBidangsData && userBidangsData.length > 0) {
       setFormData(prev => ({
         ...prev,
         bidangs: userBidangsData.map((ub: any) => ub.bidang_id),
       }));
     }
-  }, [userBidangsData, isEditMode]);
+  }, [userBidangsData?.length, isEditMode]);
 
   // Mutations
   const createMutation = useMutation({
