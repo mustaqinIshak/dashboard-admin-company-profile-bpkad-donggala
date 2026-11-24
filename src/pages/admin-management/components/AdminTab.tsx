@@ -57,15 +57,13 @@ const AdminTab: React.FC = () => {
     queryFn: () => roleManagementApi.getAll().then((res) => res.data.data),
   });
 
-  const { data: bidangsData } = useQuery<any>({
+  const { data: bidangsArray = [] } = useQuery<any, Error, any[]>({
     queryKey: ['bidang-list-all'],
     queryFn: async () => {
       const res = await bidangApi.getAll(1, 100);
-      return res.data;
+      return res.data.data;
     },
   });
-
-  const bidangsArray = (bidangsData?.data as any[]) || [];
 
   const { data: userBidangsResponse } = useQuery({
     queryKey: ['user-bidangs', selectedAdminId],
@@ -394,7 +392,7 @@ const AdminTab: React.FC = () => {
               <Building2 className="w-4 h-4" /> Penetapan Bidang
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 p-4 border rounded-lg max-h-48 overflow-y-auto">
-              {bidangsArray?.map((bidang: any) => (
+              {(bidangsArray || []).map((bidang: any) => (
                 <label key={bidang.id} className="flex items-center space-x-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -405,9 +403,9 @@ const AdminTab: React.FC = () => {
                   <span className="text-sm text-gray-700">{bidang.nama}</span>
                 </label>
               ))}
-              {(!bidangsArray || bidangsArray.length === 0) && (
+              {!bidangsArray || bidangsArray.length === 0 ? (
                 <span className="text-sm text-gray-500">Memuat bidangs...</span>
-              )}
+              ) : null}
             </div>
             <p className="text-xs text-gray-500 mt-2">Pilih bidang yang akan diakses oleh admin ini. Admin dapat mengakses data sesuai bidang yang di-assign.</p>
           </div>
