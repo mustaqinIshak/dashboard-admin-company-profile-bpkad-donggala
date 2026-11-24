@@ -49,7 +49,8 @@ const AdminTab: React.FC = () => {
     },
   });
 
-  const data = adminResponse?.data;
+  const data = adminResponse?.data || [];
+  const meta = adminResponse?.meta;
 
   const { data: rolesData } = useQuery({
     queryKey: ['role-management'],
@@ -325,14 +326,14 @@ const AdminTab: React.FC = () => {
         )}
       </div>
 
-      {adminResponse?.meta && adminResponse.meta.last_page > 1 && (
+      {meta && meta.last_page > 1 && (
         <div className="mt-4 flex justify-between items-center bg-white px-6 py-4 rounded-lg shadow-sm border border-gray-100">
           <span className="text-sm text-gray-700">
-            Total {adminResponse.meta.total} pengguna
+            Total {meta.total} pengguna
           </span>
           <Pagination 
             currentPage={page}
-            lastPage={adminResponse.meta.last_page}
+            lastPage={meta.last_page}
             onPageChange={setPage}
           />
         </div>
