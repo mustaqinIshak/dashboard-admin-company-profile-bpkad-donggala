@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { useCurrentUserBidangs } from '../../hooks/useUserBidang';
-import { usePrograms, useKegiatans, useSubKegiatans } from '../../hooks/useMasterData';
 import { kerangkaKinerjaApi } from '../../api';
-import type { UserBidang } from '../../types';
+import LoadingSpinner from '../../components/ui/LoadingSpinner';
 
 interface CreateKerangkaFormData {
   tahun_anggaran: number;
@@ -29,7 +27,6 @@ interface CreateKerangkaFormProps {
 const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-
   const [formData, setFormData] = useState<CreateKerangkaFormData>({
     tahun_anggaran: new Date().getFullYear(),
     bidang_id: null,
@@ -45,60 +42,80 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
     dasar_perubahan: '',
   });
 
+  const [showBidangDropdown, setShowBidangDropdown] = useState(false);
+
   // ========== Queries ==========
 
-  // 1. Get user's bidangs
-  const { data: userBidangsData, isLoading: userBidangsLoading } = useCurrentUserBidangs();
-  
-  const userBidangs: UserBidang[] = Array.isArray(userBidangsData) ? userBidangsData : [];
-  const primaryBidang = userBidangs.find((ub: UserBidang) => ub.is_primary);
+  // 1. Get user's bidangs for kerangka kinerja
+  const { data: bidangsResponse, isLoading: loadingBidangs } = useQuery<any>({
+    queryKey: ['kerangka-bidangs'],
+    queryFn: () => kerangkaKinerjaApi.getBidangs(),
+  });
 
-  // Set default bidang_id to primary on mount
+  const bidangs = bidangsResponse?.data?.data || [];
+
+  // Auto-select if single bidang
   useEffect(() => {
-    if (primaryBidang && !formData.bidang_id) {
+    if (bidangs && bidangs.length === 1 && !formData.bidang_id) {
       setFormData(prev => ({
         ...prev,
-        bidang_id: primaryBidang.bidang_id,
+        bidang_id: bidangs[0].id,
       }));
+      setShowBidangDropdown(false);
+    } else if (bidangs && bidangs.length > 1) {
+      setShowBidangDropdown(true);
     }
-  }, [primaryBidang?.bidang_id]);
+  }, [bidangs.length]);
 
   // 2. Get programs for selected bidang
-  const { data: programsResponse, isLoading: programsLoading } = usePrograms(
-    formData.bidang_id || undefined,
-    1,
-    1000
-  );
-  const programs = programsResponse?.data || [];
+  const { data: programsResponse, isLoading: programsLoading } = useQuery<any>({
+    queryKey: ['kerangka-programs', formData.bidang_id],
+    queryFn: () => {
+      if (!formData.bidang_id) return Promise.resolve({ data: { data: [] } });
+      return kerangkaKinerjaApi.getPrograms(formData.bidang_id);
+    },
+    enabled: !!formData.bidang_id,
+  });
+
+  const programs = programsResponse?.data?.data || [];
 
   // 3. Get kegiatans for selected program
-  const { data: kegiatansResponse, isLoading: kegiatansLoading } = useKegiatans(
-    formData.program_id || undefined,
-    1,
-    1000
-  );
-  const kegiatans = kegiatansResponse?.data || [];
+  const { data: kegiatansResponse, isLoading: kegiatansLoading } = useQuery<any>({
+    queryKey: ['kerangka-kegiatans', formData.program_id],
+    queryFn: () => {
+      if (!formData.program_id) return Promise.resolve({ data: { data: [] } });
+      return kerangkaKinerjaApi.getKegiatan(formData.program_id);
+    },
+    enabled: !!formData.program_id,
+  });
 
-  // 4. Get sub kegiatans for selected kegiatan
-  const { data: subkegiatansResponse, isLoading: subkegiatansLoading } = useSubKegiatans(
-    formData.kegiatan_id || undefined,
-    1,
-    1000
-  );
-  const subkegiatans = subkegiatansResponse?.data || [];
+  const kegiatans = kegiatansResponse?.data?.data || [];
+
+  // 4. Get sub kegiatans for selected program
+  const { data: subkegiatansResponse, isLoading: subkegiatansLoading } = useQuery<any>({
+    queryKey: ['kerangka-subkegiatans', formData.program_id],
+    queryFn: () => {
+      if (!formData.program_id) return Promise.resolve({ data: { data: [] } });
+      return kerangkaKinerjaApi.getSubKegiatan(formData.program_id);
+    },
+    enabled: !!formData.program_id,
+  });
+
+  const subkegiatans = subkegiatansResponse?.data?.data || [];
 
   // ========== Mutations ==========
 
   const createMutation = useMutation({
     mutationFn: (data: any) => kerangkaKinerjaApi.create(data),
     onSuccess: () => {
-      toast.success('Kerangka kinerja berhasil dibuat!');
+      toast.success('✅ Kerangka kinerja berhasil dibuat!');
       queryClient.invalidateQueries({ queryKey: ['kerangka-kinerjas'] });
+      queryClient.invalidateQueries({ queryKey: ['kerangka-bidangs'] });
       
-      // Reset form
+      // Reset form with current bidang
       setFormData({
         tahun_anggaran: new Date().getFullYear(),
-        bidang_id: primaryBidang?.bidang_id || null,
+        bidang_id: formData.bidang_id || null,
         program_id: null,
         kegiatan_id: null,
         sub_kegiatan_id: null,
@@ -132,16 +149,6 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
         return;
       }
 
-      // Handle 422 Unprocessable Entity (Validation errors)
-      if (error.response?.status === 422) {
-        const errors = error.response.data.errors || {};
-        Object.keys(errors).forEach(key => {
-          const errorMsg = Array.isArray(errors[key]) ? errors[key][0] : errors[key];
-          toast.error(`${key}: ${errorMsg}`);
-        });
-        return;
-      }
-
       toast.error(
         error.response?.data?.message || error.message || 'Gagal membuat kerangka kinerja'
       );
@@ -150,15 +157,32 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
 
   // ========== Handlers ==========
 
+  const handleBidangChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const bidangId = e.target.value === '' ? null : Number(e.target.value);
+    setFormData(prev => ({
+      ...prev,
+      bidang_id: bidangId,
+      program_id: null,  // Reset program
+      kegiatan_id: null, // Reset kegiatan
+      sub_kegiatan_id: null, // Reset sub kegiatan
+    }));
+  };
+
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
+    
+    // Handle bidang change separately
+    if (name === 'bidang_id') {
+      handleBidangChange(e as React.ChangeEvent<HTMLSelectElement>);
+      return;
+    }
+
     setFormData(prev => ({
       ...prev,
       [name]: 
         // Handle numeric fields
-        name === 'bidang_id' || 
         name === 'program_id' || 
         name === 'kegiatan_id' || 
         name === 'sub_kegiatan_id' || 
@@ -245,30 +269,26 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
 
   // ========== Render ==========
 
-  if (userBidangsLoading) {
+  if (loadingBidangs) {
     return (
       <div className="bg-white rounded-lg shadow p-6">
-        <div className="animate-pulse">
-          <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
-          <div className="space-y-3">
-            <div className="h-10 bg-gray-200 rounded"></div>
-            <div className="h-10 bg-gray-200 rounded"></div>
-            <div className="h-10 bg-gray-200 rounded"></div>
-          </div>
+        <div className="flex justify-center py-12">
+          <LoadingSpinner size="lg" />
         </div>
       </div>
     );
   }
 
-  if (userBidangs.length === 0) {
+  if (!bidangs || bidangs.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow p-6">
-        <div className="text-center py-8">
-          <p className="text-gray-500 mb-4">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6">
+          <p className="text-red-800 font-medium mb-2">❌ Tidak Ada Akses Bidang</p>
+          <p className="text-red-700 text-sm mb-4">
             Anda belum memiliki akses ke bidang manapun.
           </p>
-          <p className="text-sm text-gray-400">
-            Silakan hubungi super admin untuk mendapatkan akses.
+          <p className="text-red-600 text-xs">
+            Silakan hubungi super admin untuk mendapatkan akses ke bidang.
           </p>
         </div>
       </div>
@@ -298,24 +318,40 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
           />
         </div>
 
-        {/* Bidang - LOCKED */}
+        {/* Bidang */}
         <div>
           <label className="block text-sm font-medium text-gray-700">
             Bidang <span className="text-red-500">*</span>
-            <span className="text-xs text-gray-500 ml-1">🔒 Terkunci</span>
+            {!showBidangDropdown && <span className="text-xs text-gray-500 ml-1">🔒 Terkunci</span>}
           </label>
-          <input
-            type="text"
-            value={
-              userBidangs.find((ub: UserBidang) => ub.bidang_id === formData.bidang_id)?.bidang?.nama || 
-              (primaryBidang?.bidang?.nama) || 'Pilih Bidang'
-            }
-            disabled
-            className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 text-gray-700 cursor-not-allowed"
-          />
-          <p className="text-xs text-gray-500 mt-1">
-            ℹ️ Bidang sudah ter-set ke bidang utama Anda
-          </p>
+          {showBidangDropdown ? (
+            <select
+              name="bidang_id"
+              value={formData.bidang_id || ''}
+              onChange={handleInputChange}
+              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              required
+            >
+              <option value="">─ Pilih Bidang ─</option>
+              {bidangs.map((bidang: any) => (
+                <option key={bidang.id} value={bidang.id}>
+                  {bidang.nama}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <>
+              <input
+                type="text"
+                value={bidangs.find((b: any) => b.id === formData.bidang_id)?.nama || 'Tidak ada bidang'}
+                disabled
+                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 text-gray-700 cursor-not-allowed"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                ℹ️ Bidang sudah ter-set ke bidang utama Anda
+              </p>
+            </>
+          )}
         </div>
       </div>
 
@@ -338,7 +374,7 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
             <option value="">
               {programsLoading ? 'Memuat...' : '─ Pilih Program ─'}
             </option>
-            {programs.map(prog => (
+            {programs.map((prog: any) => (
               <option key={prog.id} value={prog.id}>
                 {prog.nama}
               </option>
@@ -387,7 +423,7 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
                   ? 'Memuat...'
                   : '─ Pilih Kegiatan ─'}
               </option>
-              {kegiatans.map(kat => (
+              {kegiatans.map((kat: any) => (
                 <option key={kat.id} value={kat.id}>
                   {kat.nama}
                 </option>
@@ -416,7 +452,7 @@ const CreateKerangkaForm: React.FC<CreateKerangkaFormProps> = ({ onSuccess }) =>
                     ? 'Memuat...'
                     : '─ Pilih Sub Kegiatan ─'}
                 </option>
-                {subkegiatans.map(skat => (
+                {subkegiatans.map((skat: any) => (
                   <option key={skat.id} value={skat.id}>
                     {skat.nama}
                   </option>

@@ -319,6 +319,16 @@ export const kerangkaKinerjaApi = {
     api.get<ApiListResponse<RiwayatPaguKinerja>>(`/kerangka-kinerja/${id}/riwayat`),
   delete: (id: number) =>
     api.delete(`/kerangka-kinerja/${id}`),
+
+  // Filter endpoints for form dropdowns
+  getBidangs: () =>
+    api.get('/kerangka-kinerja/bidangs'),
+  getPrograms: (bidangId: number, search?: string) =>
+    api.get('/kerangka-kinerja/programs', { params: { bidang_id: bidangId, search } }),
+  getKegiatan: (programId: number, search?: string) =>
+    api.get('/kerangka-kinerja/kegiatan', { params: { program_id: programId, search } }),
+  getSubKegiatan: (programId: number, search?: string) =>
+    api.get('/kerangka-kinerja/subkegiatan', { params: { program_id: programId, search } }),
 };
 
 // User Bidang APIs
