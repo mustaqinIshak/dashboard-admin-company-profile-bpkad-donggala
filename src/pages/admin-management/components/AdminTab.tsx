@@ -61,7 +61,7 @@ const AdminTab: React.FC = () => {
     queryKey: ['bidang-list-all'],
     queryFn: async () => {
       const res = await bidangApi.getAll(1, 100);
-      return res.data.data;
+      return res.data.data.data;
     },
   });
 
