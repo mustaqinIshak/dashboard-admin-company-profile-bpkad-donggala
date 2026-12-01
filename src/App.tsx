@@ -40,6 +40,9 @@ import {
 import { KerangkaKinerjaPage } from './pages/kerangka-kinerja';
 import CreateKerangkaPage from './pages/kerangka-kinerja/CreatePage';
 
+// Realisasi Kinerja Pages
+import RealisasiKinerjaPage from './pages/realisasi-kinerja/RealisasiKinerjaPage';
+
 // Permission constants
 import {
   MANAGE_PROFILE,
@@ -132,6 +135,9 @@ function App() {
               {/* ── Kerangka Kinerja ───────────────────────────────── */}
               <Route path="/kerangka-kinerja" element={<KerangkaKinerjaPage />} />
               <Route path="/kerangka-kinerja/create" element={<CreateKerangkaPage />} />
+
+              {/* ── Realisasi Kinerja ─────────────────────────────── */}
+              <Route path="/realisasi-kinerja" element={<RealisasiKinerjaPage />} />
             </Route>
           </Route>
           <Route path="/forbidden" element={<ForbiddenPage />} />

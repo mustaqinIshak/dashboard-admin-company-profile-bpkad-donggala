@@ -100,7 +100,17 @@ export const KerangkaKinerjaForm = ({
   }, [kegiatan_id]);
 
   return (
-    <form onSubmit={handleSubmit((data) => onSubmit(data as unknown as KerangkaKinerjaFormData))} className="space-y-4">
+    <form onSubmit={handleSubmit((data) => {
+      // Clean up fields not relevant to the selected level
+      const cleanedData = { ...data };
+      if (data.jenis_level === 'program') {
+        cleanedData.kegiatan_id = undefined;
+        cleanedData.sub_kegiatan_id = undefined;
+      } else if (data.jenis_level === 'kegiatan') {
+        cleanedData.sub_kegiatan_id = undefined;
+      }
+      return onSubmit(cleanedData as unknown as KerangkaKinerjaFormData);
+    })} className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">

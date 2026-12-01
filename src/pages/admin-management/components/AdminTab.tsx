@@ -62,11 +62,22 @@ const AdminTab: React.FC = () => {
     queryKey: ['bidang-list-all'],
     queryFn: async () => {
       const res = await bidangApi.getAll(1, 100);
-      return res.data.data.data;
+      // res.data.data.data is the array of bidangs
+      return res.data.data?.data || [];
     },
   });
 
-  const userBidangsData = selectedAdmin?.bidangs?.map((ub: any) => ({ bidang_id: ub.bidang_id }));
+  // Sync formData bidangs when selectedAdmin changes
+  React.useEffect(() => {
+    if (isEditMode && selectedAdmin?.bidangs) {
+      const bidangIds = selectedAdmin.bidangs.map((b: any) => b.bidang_id);
+      setFormData(prev => ({
+        ...prev,
+        bidangs: bidangIds,
+      }));
+      console.log('Synced bidangs from selectedAdmin:', bidangIds);
+    }
+  }, [selectedAdmin, isEditMode]);
 
   const handleRoleChange = (roleId: number) => {
     setFormData(prev => {
@@ -174,7 +185,7 @@ const AdminTab: React.FC = () => {
         await syncRolesMutation.mutateAsync({ id: selectedAdminId, data: { roles: formData.roles } });
         
         // Handle bidang changes
-        const currentBidangs = userBidangsData ? userBidangsData.map((ub: any) => ub.bidang_id) : [];
+        const currentBidangs = selectedAdmin?.bidangs?.map((ub: any) => ub.bidang_id) || [];
         const toAdd = formData.bidangs.filter((b: number) => !currentBidangs.includes(b));
         const toRemove = currentBidangs.filter((b: number) => !formData.bidangs.includes(b));
         

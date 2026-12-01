@@ -356,8 +356,36 @@ export interface RealisasiKinerja {
   triwulan: number;
   realisasi_capaian: string;
   realisasi_anggaran: string;
+  keterangan?: string;
+  persentase_capaian?: string;
+  persentase_serapan?: string;
+  kerangka_kinerja?: {
+    id: number;
+    tahun_anggaran?: number;
+    bidang_id?: number;
+    program_id?: number;
+    kegiatan_id?: number;
+    sub_kegiatan_id?: number;
+    indikator_id?: number;
+    target_capaian: string;
+    pagu_indikatif: string;
+    pagu_akhir?: string;
+    satuan: string;
+    sifat_indikator: 'kumulatif' | 'non_kumulatif';
+    program_nama?: string;
+    kegiatan_nama?: string;
+    sub_kegiatan_nama?: string;
+    indikator_nama?: string;
+    bidang?: {
+      id: number;
+      nama: string;
+    };
+  };
   created_at: string;
   updated_at: string;
+  created_by_id?: number;
+  creator?: { id: number; name: string };
+  deleted_at?: string;
 }
 
 export interface KerangkaKinerja {
@@ -373,6 +401,11 @@ export interface KerangkaKinerja {
   target_capaian: string;
   satuan: string;
   pagu_indikatif: string;
+  pagu_akhir?: string;
+  pagu_murni?: string;
+  sub_kegiatan_nama?: string;
+  program_nama?: string;
+  kegiatan_nama?: string;
   bidang?: Bidang;
   program?: Program;
   kegiatan?: Kegiatan;
@@ -428,6 +461,68 @@ export interface UpdateTahapanAnggaranPayload {
   is_active?: boolean;
 }
 
+export interface LaporanRealisasiItem {
+  id: number;
+  tahun_anggaran: number;
+  jenis_level: 'program' | 'kegiatan' | 'sub_kegiatan';
+  kode: string;
+  nama: string;
+  indikator: string;
+  bidang_nama?: string;
+  program_kode?: string;
+  program_nama?: string;
+  kegiatan_kode?: string;
+  kegiatan_nama?: string;
+  sub_kegiatan_kode?: string;
+  sub_kegiatan_nama?: string;
+  indikator_nama?: string;
+  satuan: string;
+  sifat_indikator: 'kumulatif' | 'non_kumulatif';
+  target_capaian: string;
+  pagu_murni: string;
+  pagu_akhir: string;
+  realisasi_tw1_kinerja: string;
+  realisasi_tw1_anggaran: string;
+  realisasi_tw2_kinerja: string;
+  realisasi_tw2_anggaran: string;
+  realisasi_tw3_kinerja: string;
+  realisasi_tw3_anggaran: string;
+  realisasi_tw4_kinerja: string;
+  realisasi_tw4_anggaran: string;
+  total_realisasi_kinerja: string;
+  total_realisasi_anggaran: string;
+  persentase_capaian_kinerja: string;
+  persentase_serapan_anggaran: string;
+}
+
+export interface LaporanRealisasiSummary {
+  tahun_anggaran: number;
+  bidang_nama: string;
+  total_pagu_murni: string;
+  total_pagu_akhir: string;
+  total_realisasi_anggaran: string;
+  persentase_serapan_total: string;
+  data_completeness: {
+    total_kerangka: number;
+    kerangka_dengan_realisasi: number;
+    persentase_input: string;
+  };
+}
+
+export interface CreateRealisasiKinerjaPayload {
+  kerangka_kinerja_id: number;
+  triwulan: number;
+  realisasi_capaian: number;
+  realisasi_anggaran: number;
+  keterangan?: string;
+}
+
+export interface UpdateRealisasiKinerjaPayload {
+  realisasi_capaian?: number;
+  realisasi_anggaran?: number;
+  keterangan?: string;
+}
+
 // User Bidang Types (Bidang Assignment untuk User)
 export interface UserBidang {
   id: number;
@@ -447,4 +542,102 @@ export interface AssignBidangPayload {
 export interface UpdateUserBidangPayload {
   bidang_id?: number;
   is_primary?: boolean;
+}
+
+// Kerangka Kinerja Filter Response Types
+// These are specialized responses for the form filter dropdowns
+export interface KerangkaKinerjaBidangResponse {
+  id: number;
+  name: string; // Note: Backend returns 'name', not 'nama'
+  is_primary: boolean;
+  can_select: boolean;
+}
+
+export interface KerangkaKinerjaOptionResponse {
+  value: number;
+  label: string;
+}
+
+// Dashboard & Forecasting Types
+export interface DashboardKpiCard {
+  label: string;
+  value: string | number;
+  format?: string;
+  color?: string;
+  icon?: string;
+  status?: string;
+}
+
+export interface TrendTriwulan {
+  triwulan: number;
+  target_kinerja: string;
+  realisasi_kinerja: string;
+  persentase_capaian_kinerja: string;
+  target_anggaran: string;
+  realisasi_anggaran: string;
+  persentase_serapan: string;
+}
+
+export interface PerbandinganBidang {
+  bidang_id: number;
+  bidang_nama: string;
+  total_pagu: string;
+  total_realisasi_anggaran: string;
+  persentase_serapan: string;
+  rata_rata_capaian_kinerja: string;
+}
+
+export interface ForecastData {
+  kerangka_id?: number;
+  kerangka_nama?: string;
+  sifat_indikator: 'kumulatif' | 'non_kumulatif';
+  target_capaian: string;
+  pagu_akhir: string;
+  
+  // Kinerja Forecast
+  realisasi_kinerja_hingga_tw2: string;
+  avg_capaian_per_tw?: string;
+  proyeksi_capaian_tw3?: string;
+  proyeksi_capaian_tw4: string;
+  capaian_projected_pct?: string;
+  
+  // Anggaran Forecast
+  realisasi_anggaran_hingga_tw2: string;
+  burn_rate?: string;
+  proyeksi_anggaran_tw3?: string;
+  proyeksi_anggaran_tw4: string;
+  serapan_projected_pct?: string;
+  
+  // Risk Status
+  risk_status: 'On Track' | 'Perlu Perhatian' | 'Berisiko Tidak Tercapai';
+  risk_color?: string;
+  
+  // Metadata
+  tahun_anggaran?: number;
+  status?: string;
+  catatan?: string;
+}
+
+export interface RingkasanKinerjaResponse {
+  kpi_cards: DashboardKpiCard[];
+  trend_per_triwulan: TrendTriwulan[];
+  perbandingan_bidang: PerbandinganBidang[];
+  realisasi_menunggu_verifikasi: RealisasiKinerja[];
+}
+
+export interface ForecastReportResponse {
+  tahun_anggaran: number;
+  bidang_id?: number;
+  data: ForecastData[];
+  summary?: {
+    total_kerangka: number;
+    on_track_count: number;
+    perlu_perhatian_count: number;
+    berisiko_count: number;
+  };
+}
+
+export interface DashboardCompleteResponse {
+  ringkasan: RingkasanKinerjaResponse;
+  forecast: ForecastReportResponse;
 }

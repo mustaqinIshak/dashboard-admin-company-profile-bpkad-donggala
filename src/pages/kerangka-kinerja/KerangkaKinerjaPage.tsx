@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Copy } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
@@ -7,6 +7,10 @@ import Pagination from '../../components/ui/Pagination';
 import { TahapanAnggaranForm, KerangkaKinerjaForm } from '../../components/kerangka-kinerja';
 import {
   useTahapanAnggarans,
+  useKerangkaKinerjaBidangs,
+  useKerangkaKinerjaPrograms,
+  useKerangkaKinerjaKegiatans,
+  useKerangkaKinerjaSubkegiatans,
   useCreateTahapanAnggaran,
   useUpdateTahapanAnggaran,
   useDeleteTahapanAnggaran,
@@ -16,7 +20,7 @@ import {
   useUpdateKerangkaKinerja,
   useDeleteKerangkaKinerja,
 } from '../../hooks/useKerangkaKinerja';
-import { useBidangs, usePrograms, useIndikators } from '../../hooks/useMasterData';
+import { useIndikators } from '../../hooks/useMasterData';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TahapanAnggaran, KerangkaKinerja, CreateTahapanAnggaranPayload, CreateKerangkaKinerjaPayload } from '../../types';
 
@@ -24,6 +28,8 @@ export const KerangkaKinerjaPage = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
+  const [selectedProgramId, setSelectedProgramId] = useState<number | undefined>();
+  const [selectedKegiatanId, setSelectedKegiatanId] = useState<number | undefined>();
   
   // Tahapan Anggaran state
   const [isTahapanModalOpen, setIsTahapanModalOpen] = useState(false);
@@ -43,10 +49,12 @@ export const KerangkaKinerjaPage = () => {
 
   // API queries
   const { data: tahapansData } = useTahapanAnggarans(selectedYear, 1, 100);
-  const { data: bidangsData } = useBidangs(1, 1000);
-  const { data: programsData } = usePrograms(selectedBidangId, 1, 1000);
+  const { data: bidangsResponseData } = useKerangkaKinerjaBidangs();
+  const { data: programsData } = useKerangkaKinerjaPrograms(selectedBidangId);
+  const { data: kegiatansData } = useKerangkaKinerjaKegiatans(selectedProgramId);
+  const { data: subKegiatansData } = useKerangkaKinerjaSubkegiatans(selectedKegiatanId);
+  const { data: indikatorsList } = useIndikators(1, 1000);
   const { data: kerangkaData } = useKerangkaKinerjas(selectedYear, selectedBidangId, currentPage, 50);
-  const { data: indikatorData } = useIndikators(1, 1000);
   
   // API mutations
   const createTahapan = useCreateTahapanAnggaran();
@@ -57,10 +65,70 @@ export const KerangkaKinerjaPage = () => {
   const updateKerangka = useUpdateKerangkaKinerja();
   const deleteKerangka = useDeleteKerangkaKinerja();
 
-  const tahapanList = tahapansData?.data || [];
-  const bidangList = bidangsData?.data || [];
-  const programList = programsData?.data || [];
-  const indikatorList = indikatorData?.data || [];
+  const tahapanList = Array.isArray(tahapansData) ? tahapansData : [];
+  
+  // Bidang list is already in the correct format from the hook's select function
+  const bidangList = Array.isArray(bidangsResponseData) 
+    ? bidangsResponseData.map(b => ({ 
+        id: b.id, 
+        nama: b.name || `Bidang ${b.id}`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        deleted_at: null,
+      }))
+    : [];
+  
+  // Convert option format to Program format for form compatibility
+  // KerangkaKinerjaOptionResponse has { value, label } but form needs Program with { id, kode, nama }
+  const programList: any[] = Array.isArray(programsData) 
+    ? programsData.map(p => ({
+        id: p.value,
+        kode: '',
+        nama: p.label,
+        bidangs: [],
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        deleted_at: null,
+      }))
+    : [];
+
+  // Convert Kegiatan option format to Kegiatan format
+  const kegiatanList: any[] = Array.isArray(kegiatansData)
+    ? kegiatansData.map(k => ({
+        id: k.value,
+        kode: '',
+        nama: k.label,
+        program_id: selectedProgramId,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        deleted_at: null,
+      }))
+    : [];
+
+  // Convert Sub Kegiatan option format
+  const subKegiatanList: any[] = Array.isArray(subKegiatansData)
+    ? subKegiatansData.map(sk => ({
+        id: sk.value,
+        kode: '',
+        nama: sk.label,
+        kegiatan_id: selectedKegiatanId,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        deleted_at: null,
+      }))
+    : [];
+
+  // Convert Indikator list
+  const indikatorList = Array.isArray(indikatorsList?.data) 
+    ? indikatorsList.data 
+    : [];
+
+  // Auto-select single bidang if user has only one
+  useEffect(() => {
+    if (Array.isArray(bidangsResponseData) && bidangsResponseData.length === 1 && !selectedBidangId) {
+      setSelectedBidangId(bidangsResponseData[0].id);
+    }
+  }, [bidangsResponseData, selectedBidangId]);
 
   // Tahapan Handlers
   const handleCreateTahapan = async (data: CreateTahapanAnggaranPayload) => {
@@ -323,22 +391,33 @@ export const KerangkaKinerjaPage = () => {
         </div>
       </div>
 
-      {/* Bidang Selection */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">Filter Bidang</label>
-        <select
-          value={selectedBidangId || ''}
-          onChange={(e) => setSelectedBidangId(e.target.value ? parseInt(e.target.value) : undefined)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="">Semua Bidang</option>
-          {bidangList.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.nama}
-            </option>
-          ))}
-        </select>
-      </div>
+      {/* Bidang Selection - Only show if user has multiple bidangs */}
+      {bidangList.length > 1 && (
+        <div className="mb-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Filter Bidang</label>
+          <select
+            value={selectedBidangId || ''}
+            onChange={(e) => setSelectedBidangId(e.target.value ? parseInt(e.target.value) : undefined)}
+            className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Semua Bidang</option>
+            {bidangList.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.nama}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Show selected bidang info when only 1 bidang */}
+      {bidangList.length === 1 && selectedBidangId && (
+        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
+          <p className="text-sm text-blue-900 font-medium">
+            Bidang Aktif: <span className="font-bold">{bidangList.find(b => b.id === selectedBidangId)?.nama}</span>
+          </p>
+        </div>
+      )}
 
       {/* Kerangka Kinerja Section */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
@@ -440,8 +519,12 @@ export const KerangkaKinerjaPage = () => {
           isLoading={createKerangka.isPending}
           bidangs={bidangList}
           programs={programList}
+          kegiatans={kegiatanList}
+          subKegiatans={subKegiatanList}
           indikators={indikatorList}
           onBidangChange={setSelectedBidangId}
+          onProgramChange={setSelectedProgramId}
+          onKegiatanChange={setSelectedKegiatanId}
         />
       </Modal>
 
@@ -454,8 +537,12 @@ export const KerangkaKinerjaPage = () => {
             isLoading={updateKerangka.isPending}
             bidangs={bidangList}
             programs={programList}
+            kegiatans={kegiatanList}
+            subKegiatans={subKegiatanList}
             indikators={indikatorList}
             onBidangChange={setSelectedBidangId}
+            onProgramChange={setSelectedProgramId}
+            onKegiatanChange={setSelectedKegiatanId}
           />
         )}
       </Modal>

@@ -95,6 +95,7 @@ const navItems = [
     group: 'Perencanaan',
     items: [
       { to: '/kerangka-kinerja', label: 'Kerangka Kinerja', icon: BarChart3 },
+      { to: '/realisasi-kinerja', label: 'Realisasi Kinerja', icon: BarChart3 },
     ],
   },
   {

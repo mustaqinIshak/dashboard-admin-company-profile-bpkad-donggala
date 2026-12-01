@@ -23,6 +23,8 @@ import type {
   UserBidang,
   AssignBidangPayload,
   UpdateUserBidangPayload,
+  CreateRealisasiKinerjaPayload,
+  UpdateRealisasiKinerjaPayload,
 } from '../types';
 
 export const authApi = {
@@ -320,15 +322,17 @@ export const kerangkaKinerjaApi = {
   delete: (id: number) =>
     api.delete(`/kerangka-kinerja/${id}`),
 
-  // Filter endpoints for form dropdowns
+  // Filter endpoints for form dropdowns (authorized endpoints)
   getBidangs: () =>
     api.get('/kerangka-kinerja/bidangs'),
   getPrograms: (bidangId: number, search?: string) =>
-    api.get('/kerangka-kinerja/programs', { params: { bidang_id: bidangId, search } }),
+    api.get('/kerangka-kinerja/programs', { params: { bidang_id: bidangId, ...(search && { search }) } }),
   getKegiatan: (programId: number, search?: string) =>
-    api.get('/kerangka-kinerja/kegiatan', { params: { program_id: programId, search } }),
-  getSubKegiatan: (programId: number, search?: string) =>
-    api.get('/kerangka-kinerja/subkegiatan', { params: { program_id: programId, search } }),
+    api.get('/kerangka-kinerja/kegiatan', { params: { program_id: programId, ...(search && { search }) } }),
+  getSubKegiatan: (kegiatanId: number, search?: string) =>
+    api.get('/kerangka-kinerja/subkegiatan', { params: { kegiatan_id: kegiatanId, ...(search && { search }) } }),
+  getIndikator: (search?: string) =>
+    api.get('/kerangka-kinerja/indikator', { params: { ...(search && { search }) } }),
 };
 
 // User Bidang APIs
@@ -348,3 +352,32 @@ export const userBidangApi = {
   revoke: (userId: number, bidangId: number) =>
     api.delete(`/users/${userId}/bidangs/${bidangId}`),
 };
+
+export const realisasiKinerjaApi = {
+  getByKerangka: (kerangkaKinerjaId: number, page = 1, perPage = 50) =>
+    api.get('/realisasi-kinerja', {
+      params: { kerangka_kinerja_id: kerangkaKinerjaId, page, per_page: perPage },
+    }),
+  getById: (id: number) =>
+    api.get(`/realisasi-kinerja/${id}`),
+  create: (data: CreateRealisasiKinerjaPayload) =>
+    api.post('/realisasi-kinerja', data),
+  update: (id: number, data: UpdateRealisasiKinerjaPayload) =>
+    api.put(`/realisasi-kinerja/${id}`, data),
+  delete: (id: number) =>
+    api.delete(`/realisasi-kinerja/${id}`),
+};
+
+// Laporan Realisasi APIs
+export const laporanRealisasiApi = {
+  getTahunan: (tahun: number, bidangId?: number, page = 1, perPage = 50) =>
+    api.get('/laporan-realisasi-tahunan', {
+      params: { tahun, ...(bidangId && { bidang_id: bidangId }), page, per_page: perPage },
+    }),
+  exportExcel: (tahun: number, bidangId?: number) =>
+    api.get('/laporan-realisasi-tahunan/export-excel', {
+      params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
+      responseType: 'blob',
+    }),
+};
+

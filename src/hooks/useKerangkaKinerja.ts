@@ -9,6 +9,8 @@ import type {
   UpdateTahapanAnggaranPayload,
   CreateKerangkaKinerjaPayload,
   UpdateKerangkaKinerjaPayload,
+  KerangkaKinerjaBidangResponse,
+  KerangkaKinerjaOptionResponse,
 } from '../types';
 
 // ============ TAHAPAN ANGGARAN HOOKS ============
@@ -17,7 +19,56 @@ export const useTahapanAnggarans = (tahun?: number, page = 1, perPage = 10) => {
   return useQuery({
     queryKey: ['tahapan-anggarans', tahun, page, perPage],
     queryFn: () => tahapanAnggaranApi.getAll(tahun, page, perPage),
-    select: (response) => response.data.data,
+    select: (response) => response.data.data.data,
+  });
+};
+
+// ============ KERANGKA KINERJA FILTER HOOKS (AUTHORIZED) ============
+
+export const useKerangkaKinerjaBidangs = () => {
+  return useQuery({
+    queryKey: ['kerangka-kinerja-bidangs'],
+    queryFn: () => kerangkaKinerjaApi.getBidangs(),
+    select: (response) => response.data.data as KerangkaKinerjaBidangResponse[],
+  });
+};
+
+/**
+ * Get programs filtered by bidang for Kerangka Kinerja form
+ * Only returns programs associated with the specified bidang via pivot
+ */
+export const useKerangkaKinerjaPrograms = (bidangId?: number, search?: string) => {
+  return useQuery({
+    queryKey: ['kerangka-kinerja-programs', bidangId, search],
+    queryFn: () => kerangkaKinerjaApi.getPrograms(bidangId || 0, search),
+    enabled: !!bidangId,
+    select: (response) => response.data.data as KerangkaKinerjaOptionResponse[],
+  });
+};
+
+/**
+ * Get kegiatans filtered by program for Kerangka Kinerja form
+ * Only returns kegiatan belonging to the specified program
+ */
+export const useKerangkaKinerjaKegiatans = (programId?: number, search?: string) => {
+  return useQuery({
+    queryKey: ['kerangka-kinerja-kegiatans', programId, search],
+    queryFn: () => kerangkaKinerjaApi.getKegiatan(programId || 0, search),
+    enabled: !!programId,
+    select: (response) => response.data.data as KerangkaKinerjaOptionResponse[],
+  });
+};
+
+/**
+ * Get subkegiatans filtered by kegiatan for Kerangka Kinerja form
+ * Only returns subkegiatan belonging to the specified kegiatan
+ */
+export const useKerangkaKinerjaSubkegiatans = (kegiatanId?: number, search?: string) => {
+  return useQuery({
+    queryKey: ['kerangka-kinerja-subkegiatans', kegiatanId, search],
+    queryFn: () => kerangkaKinerjaApi.getSubKegiatan(kegiatanId || 0, search),
+    enabled: !!kegiatanId,
+    select: (response) => response.data.data as KerangkaKinerjaOptionResponse[],
   });
 };
 
@@ -25,15 +76,17 @@ export const useTahapanAnggaran = (id: number) => {
   return useQuery({
     queryKey: ['tahapan-anggaran', id],
     queryFn: () => tahapanAnggaranApi.getById(id),
-    select: (data) => data.data,
+    select: (response) => response.data,
   });
 };
 
 export const useCreateTahapanAnggaran = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateTahapanAnggaranPayload) =>
-      tahapanAnggaranApi.create(data),
+    mutationFn: (data: CreateTahapanAnggaranPayload) => {
+      console.log('Creating tahapan with payload:', data);
+      return tahapanAnggaranApi.create(data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tahapan-anggarans'] });
       toast.success('Tahapan Anggaran berhasil dibuat');
@@ -103,7 +156,7 @@ export const useKerangkaKinerja = (id: number) => {
   return useQuery({
     queryKey: ['kerangka-kinerja', id],
     queryFn: () => kerangkaKinerjaApi.getById(id),
-    select: (data) => data.data,
+    select: (response) => response.data,
   });
 };
 

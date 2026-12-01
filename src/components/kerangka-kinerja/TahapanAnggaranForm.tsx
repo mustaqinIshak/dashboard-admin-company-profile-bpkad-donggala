@@ -8,7 +8,7 @@ const tahapanAnggaranSchema = z.object({
   nama_tahapan: z.string().min(1, 'Nama tahapan harus diisi').max(255),
   urutan: z.coerce.number().min(1).max(3),
   berlaku_mulai_triwulan: z.coerce.number().min(1).max(4),
-  is_active: z.boolean().default(false),
+  is_active: z.boolean().default(false).catch(false),
 });
 
 type TahapanAnggaranFormData = z.infer<typeof tahapanAnggaranSchema>;
@@ -28,8 +28,10 @@ export const TahapanAnggaranForm = ({
     register,
     handleSubmit,
     formState: { errors },
+    watch,
   } = useForm<TahapanAnggaranFormData>({
     resolver: zodResolver(tahapanAnggaranSchema) as any,
+    shouldUnregister: false,
     defaultValues: {
       tahun_anggaran: initialData?.tahun_anggaran || new Date().getFullYear(),
       nama_tahapan: initialData?.nama_tahapan || '',
@@ -39,8 +41,14 @@ export const TahapanAnggaranForm = ({
     },
   });
 
+  const isActiveValue = watch('is_active');
+
   return (
-    <form onSubmit={handleSubmit((data) => onSubmit(data as unknown as TahapanAnggaranFormData))} className="space-y-4">
+    <form onSubmit={handleSubmit((data) => {
+      console.log('Form submitted with data:', data);
+      console.log('is_active value at submit:', isActiveValue);
+      return onSubmit(data as unknown as TahapanAnggaranFormData);
+    })} className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
