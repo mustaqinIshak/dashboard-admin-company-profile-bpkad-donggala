@@ -18,8 +18,16 @@ import type {
 export const useTahapanAnggarans = (tahun?: number, page = 1, perPage = 10) => {
   return useQuery({
     queryKey: ['tahapan-anggarans', tahun, page, perPage],
-    queryFn: () => tahapanAnggaranApi.getAll(tahun, page, perPage),
-    select: (response) => response.data.data.data,
+    queryFn: async () => {
+      const response = await tahapanAnggaranApi.getAll(tahun, page, perPage);
+      return response;
+    },
+    select: (response) => {
+      const data = response.data.data?.data || [];
+      return data;
+    },
+    retry: 2,
+    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 };
 
@@ -84,7 +92,6 @@ export const useCreateTahapanAnggaran = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: CreateTahapanAnggaranPayload) => {
-      console.log('Creating tahapan with payload:', data);
       return tahapanAnggaranApi.create(data);
     },
     onSuccess: () => {
@@ -92,7 +99,18 @@ export const useCreateTahapanAnggaran = () => {
       toast.success('Tahapan Anggaran berhasil dibuat');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Gagal membuat tahapan anggaran');
+      // Check for validation errors (422 status)
+      if (error.response?.status === 422) {
+        const errors = error.response?.data?.errors;
+        if (errors?.berlaku_mulai_triwulan) {
+          toast.error('Tahapan anggaran dengan tahun dan triwulan yang sama sudah ada. Silakan pilih kombinasi yang berbeda.');
+          return;
+        }
+      }
+      
+      const errorMessage = error.response?.data?.message || error.message;
+      toast.error(errorMessage || 'Gagal membuat tahapan anggaran');
+      console.error('Create tahapan error:', error);
     },
   });
 };
@@ -107,7 +125,18 @@ export const useUpdateTahapanAnggaran = () => {
       toast.success('Tahapan Anggaran berhasil diupdate');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Gagal mengupdate tahapan anggaran');
+      // Check for validation errors (422 status)
+      if (error.response?.status === 422) {
+        const errors = error.response?.data?.errors;
+        if (errors?.berlaku_mulai_triwulan) {
+          toast.error('Tahapan anggaran dengan tahun dan triwulan yang sama sudah ada. Silakan pilih kombinasi yang berbeda.');
+          return;
+        }
+      }
+      
+      const errorMessage = error.response?.data?.message || error.message;
+      toast.error(errorMessage || 'Gagal mengupdate tahapan anggaran');
+      console.error('Update tahapan error:', error);
     },
   });
 };

@@ -29,6 +29,15 @@ import {
   VIEW_SURAT_MASUK,
   VIEW_SURAT_KELUAR,
   MANAGE_ADMIN_USERS,
+  MANAGE_BIDANG,
+  MANAGE_PROGRAM,
+  MANAGE_KEGIATAN,
+  MANAGE_SUBKEGIATAN,
+  MANAGE_INDIKATOR,
+  MANAGE_SATUAN,
+  VIEW_KERANGKA_KINERJA,
+  VIEW_REALISASI_KINERJA,
+  MANAGE_TAHAPAN_ANGGARAN,
 } from '../../lib/permissions';
 
 interface SidebarProps {
@@ -83,19 +92,20 @@ const navItems = [
   {
     group: 'Master Data',
     items: [
-      { to: '/master-data/bidang', label: 'Bidang', icon: Database },
-      { to: '/master-data/program', label: 'Program', icon: Database },
-      { to: '/master-data/kegiatan', label: 'Kegiatan', icon: Database },
-      { to: '/master-data/sub-kegiatan', label: 'Sub Kegiatan', icon: Database },
-      { to: '/master-data/indikator', label: 'Indikator', icon: Database },
-      { to: '/master-data/satuan', label: 'Satuan', icon: Database },
+      { to: '/master-data/bidang', label: 'Bidang', icon: Database, permissions: [MANAGE_BIDANG] },
+      { to: '/master-data/program', label: 'Program', icon: Database, permissions: [MANAGE_PROGRAM] },
+      { to: '/master-data/kegiatan', label: 'Kegiatan', icon: Database, permissions: [MANAGE_KEGIATAN] },
+      { to: '/master-data/sub-kegiatan', label: 'Sub Kegiatan', icon: Database, permissions: [MANAGE_SUBKEGIATAN] },
+      { to: '/master-data/indikator', label: 'Indikator', icon: Database, permissions: [MANAGE_INDIKATOR] },
+      { to: '/master-data/satuan', label: 'Satuan', icon: Database, permissions: [MANAGE_SATUAN] },
     ],
   },
   {
     group: 'Perencanaan',
     items: [
-      { to: '/kerangka-kinerja', label: 'Kerangka Kinerja', icon: BarChart3 },
-      { to: '/realisasi-kinerja', label: 'Realisasi Kinerja', icon: BarChart3 },
+      { to: '/kerangka-kinerja', label: 'Kerangka Kinerja', icon: BarChart3, permissions: [VIEW_KERANGKA_KINERJA] },
+      { to: '/realisasi-kinerja', label: 'Realisasi Kinerja', icon: BarChart3, permissions: [VIEW_REALISASI_KINERJA] },
+      { to: '/tahapan-anggaran', label: 'Tahapan Anggaran', icon: BarChart3, permissions: [MANAGE_TAHAPAN_ANGGARAN] },
     ],
   },
   {
@@ -139,8 +149,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         {/* Logo */}
         <div className="flex items-center justify-between p-5 border-b border-blue-700">
           <div>
-            <h1 className="font-bold text-lg leading-tight">BPKAD</h1>
-            <p className="text-blue-300 text-xs">Donggala Admin</p>
+            <h1 className="font-bold text-lg leading-tight">SI-MONA</h1>
+            <p className="text-blue-300 text-xs">Sistem informasi monitoring dan evaluasi sakip</p>
           </div>
           <button
             onClick={onClose}

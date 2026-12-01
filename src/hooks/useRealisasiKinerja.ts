@@ -37,7 +37,7 @@ export const useRealisasiDetail = (id: number, enabled = true) => {
   });
 };
 
-export const useLaporanRealisasiTahunan = (tahun: number, bidangId?: number, page = 1, perPage = 50) => {
+export const useLaporanRealisasiTahunan = (tahun: number, bidangId?: number, page = 1, perPage = 50, enabled = true) => {
   return useQuery({
     queryKey: ['laporanRealisasi', tahun, bidangId, page, perPage],
     queryFn: () =>
@@ -47,6 +47,7 @@ export const useLaporanRealisasiTahunan = (tahun: number, bidangId?: number, pag
       summary: (data as any)?.summary,
       pagination: data,
     }),
+    enabled,
   });
 };
 

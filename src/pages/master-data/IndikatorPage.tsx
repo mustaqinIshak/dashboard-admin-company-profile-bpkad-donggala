@@ -4,6 +4,7 @@ import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
+import PermissionGate from '../../components/ui/PermissionGate';
 import { IndikatorForm } from '../../components/master-data/indikator/IndikatorForm';
 import {
   useIndikators,
@@ -11,10 +12,13 @@ import {
   useUpdateIndikator,
   useDeleteIndikator,
 } from '../../hooks/useMasterData';
+import { usePermission } from '../../hooks/usePermission';
+import { MANAGE_INDIKATOR } from '../../lib/permissions';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Indikator } from '../../types';
 
 export const IndikatorPage = () => {
+  const { can } = usePermission();
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -98,7 +102,7 @@ export const IndikatorPage = () => {
     {
       id: 'actions',
       header: 'Aksi',
-      cell: ({ row }) => (
+      cell: ({ row }) => can(MANAGE_INDIKATOR) ? (
         <div className="flex gap-2">
           <button
             onClick={() => {
@@ -119,7 +123,7 @@ export const IndikatorPage = () => {
             Hapus
           </button>
         </div>
-      ),
+      ) : null,
     },
   ];
 
@@ -151,13 +155,15 @@ export const IndikatorPage = () => {
           </div>
         </form>
 
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
-        >
-          <Plus size={20} />
-          Tambah Indikator
-        </button>
+        <PermissionGate permission={MANAGE_INDIKATOR}>
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+          >
+            <Plus size={20} />
+            Tambah Indikator
+          </button>
+        </PermissionGate>
       </div>
 
       {/* Table */}

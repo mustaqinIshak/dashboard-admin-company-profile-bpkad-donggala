@@ -70,7 +70,7 @@ const AdminTab: React.FC = () => {
   // Sync formData bidangs when selectedAdmin changes
   React.useEffect(() => {
     if (isEditMode && selectedAdmin?.bidangs) {
-      const bidangIds = selectedAdmin.bidangs.map((b: any) => b.bidang_id);
+      const bidangIds = selectedAdmin.bidangs.map((b: any) => b.id);
       setFormData(prev => ({
         ...prev,
         bidangs: bidangIds,
@@ -118,7 +118,7 @@ const AdminTab: React.FC = () => {
       email: admin.email,
       password: '',
       roles: admin.roles?.map((r: any) => r.id) || [],
-      bidangs: admin.bidangs?.map((b: any) => b.bidang_id) || [],
+      bidangs: admin.bidangs?.map((b: any) => b.id) || [],
     });
     setIsModalOpen(true);
   };
@@ -185,7 +185,7 @@ const AdminTab: React.FC = () => {
         await syncRolesMutation.mutateAsync({ id: selectedAdminId, data: { roles: formData.roles } });
         
         // Handle bidang changes
-        const currentBidangs = selectedAdmin?.bidangs?.map((ub: any) => ub.bidang_id) || [];
+        const currentBidangs = selectedAdmin?.bidangs?.map((ub: any) => ub.id) || [];
         const toAdd = formData.bidangs.filter((b: number) => !currentBidangs.includes(b));
         const toRemove = currentBidangs.filter((b: number) => !formData.bidangs.includes(b));
         

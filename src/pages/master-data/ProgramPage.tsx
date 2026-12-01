@@ -4,6 +4,7 @@ import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
+import PermissionGate from '../../components/ui/PermissionGate';
 import { ProgramFormM2M } from '../../components/master-data/program/ProgramFormM2M';
 import {
   usePrograms,
@@ -14,10 +15,13 @@ import {
   useAttachBidang,
   useDetachBidang,
 } from '../../hooks/useMasterData';
+import { usePermission } from '../../hooks/usePermission';
+import { MANAGE_PROGRAM } from '../../lib/permissions';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Program } from '../../types';
 
 export const ProgramPage = () => {
+  const { can } = usePermission();
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -169,7 +173,7 @@ export const ProgramPage = () => {
     {
       id: 'actions',
       header: 'Aksi',
-      cell: ({ row }) => (
+      cell: ({ row }) => can(MANAGE_PROGRAM) ? (
         <div className="flex gap-2">
           <button
             onClick={() => {
@@ -190,7 +194,7 @@ export const ProgramPage = () => {
             Hapus
           </button>
         </div>
-      ),
+      ) : null,
     },
   ];
 
@@ -222,13 +226,15 @@ export const ProgramPage = () => {
           </div>
         </form>
 
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
-        >
-          <Plus size={20} />
-          Tambah Program
-        </button>
+        <PermissionGate permission={MANAGE_PROGRAM}>
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+          >
+            <Plus size={20} />
+            Tambah Program
+          </button>
+        </PermissionGate>
       </div>
 
       {/* Table */}

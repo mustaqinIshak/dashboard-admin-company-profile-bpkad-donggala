@@ -29,7 +29,7 @@ export function KpiCard({ card, icon: Icon }: KpiCardProps) {
         <div>
           <p className="text-sm font-medium text-gray-600">{card.label}</p>
           <p className={clsx('mt-2 text-2xl font-bold', textColor)}>
-            {card.value}
+            {card.formatted || card.value}
           </p>
           {card.status && (
             <p className="mt-2 text-xs font-semibold text-gray-500">

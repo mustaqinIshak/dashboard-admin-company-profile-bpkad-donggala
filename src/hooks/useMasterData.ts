@@ -8,6 +8,7 @@ import {
   indikatorApi,
   satuanApi,
 } from '../api';
+import type { ApiListResponse, Bidang } from '../types';
 
 // ============ BIDANG HOOKS ============
 
@@ -15,7 +16,7 @@ export const useBidangs = (page = 1, perPage = 10, search?: string) => {
   return useQuery({
     queryKey: ['bidangs', page, perPage, search],
     queryFn: () => bidangApi.getAll(page, perPage, search),
-    select: (response) => response.data.data,
+    select: (response): ApiListResponse<Bidang>['data'] => response.data.data,
   });
 };
 

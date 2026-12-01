@@ -18,12 +18,36 @@ interface TrendChartProps {
     name: string;
     color: string;
   }>;
+  isMonetary?: boolean;
 }
 
-export function TrendChart({ data, title, dataKeys }: TrendChartProps) {
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat('id-ID', {
+    notation: 'compact',
+    compactDisplay: 'short',
+  }).format(value);
+};
+
+const CustomTooltip = ({ active, payload, label, isMonetary }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded bg-white p-2 shadow-lg">
+        <p className="font-semibold">{label}</p>
+        {payload.map((entry: any, index: number) => (
+          <p key={index} style={{ color: entry.color }}>
+            {entry.name}: {isMonetary ? formatCurrency(entry.value) : entry.value}
+          </p>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
+
+export function TrendChart({ data, title, dataKeys, isMonetary = false }: TrendChartProps) {
   const defaultKeys = [
-    { key: 'realisasi_kinerja', name: 'Realisasi Kinerja', color: '#3b82f6' },
-    { key: 'target_kinerja', name: 'Target Kinerja', color: '#10b981' },
+    { key: 'realisasi_kinerja_total', name: 'Realisasi Kinerja', color: '#3b82f6' },
+    { key: 'target_kinerja_total', name: 'Target Kinerja', color: '#10b981' },
   ];
 
   const keys = dataKeys || defaultKeys;
@@ -31,12 +55,12 @@ export function TrendChart({ data, title, dataKeys }: TrendChartProps) {
   // Transform data for Recharts
   const chartData = data.map((item) => ({
     name: `TW${item.triwulan}`,
-    target_kinerja: parseFloat(item.target_kinerja) || 0,
-    realisasi_kinerja: parseFloat(item.realisasi_kinerja) || 0,
-    target_anggaran: parseFloat(item.target_anggaran) || 0,
-    realisasi_anggaran: parseFloat(item.realisasi_anggaran) || 0,
-    persentase_capaian_kinerja: parseFloat(item.persentase_capaian_kinerja) || 0,
-    persentase_serapan: parseFloat(item.persentase_serapan) || 0,
+    target_kinerja_total: parseFloat(String(item.target_kinerja_total)) || 0,
+    realisasi_kinerja_total: parseFloat(String(item.realisasi_kinerja_total)) || 0,
+    target_anggaran_total: parseFloat(String(item.target_anggaran_total)) || 0,
+    realisasi_anggaran_total: parseFloat(String(item.realisasi_anggaran_total)) || 0,
+    persentase_capaian: parseFloat(String(item.persentase_capaian)) || 0,
+    persentase_serapan: parseFloat(String(item.persentase_serapan)) || 0,
   }));
 
   return (
@@ -47,7 +71,7 @@ export function TrendChart({ data, title, dataKeys }: TrendChartProps) {
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="name" />
           <YAxis />
-          <Tooltip />
+          <Tooltip content={<CustomTooltip isMonetary={isMonetary} />} />
           <Legend />
           {keys.map((key) => (
             <Line
@@ -77,8 +101,8 @@ export function TrendKinerjaChart({ data, title }: TrendKinerjaChartProps) {
       data={data}
       title={title || 'Tren Capaian Kinerja per Triwulan'}
       dataKeys={[
-        { key: 'target_kinerja', name: 'Target Kinerja', color: '#10b981' },
-        { key: 'realisasi_kinerja', name: 'Realisasi Kinerja', color: '#3b82f6' },
+        { key: 'target_kinerja_total', name: 'Target Kinerja', color: '#10b981' },
+        { key: 'realisasi_kinerja_total', name: 'Realisasi Kinerja', color: '#3b82f6' },
       ]}
     />
   );
@@ -95,9 +119,10 @@ export function TrendAnggaranChart({ data, title }: TrendAnggaranChartProps) {
       data={data}
       title={title || 'Tren Serapan Anggaran per Triwulan'}
       dataKeys={[
-        { key: 'target_anggaran', name: 'Target Anggaran', color: '#f59e0b' },
-        { key: 'realisasi_anggaran', name: 'Realisasi Anggaran', color: '#ef4444' },
+        { key: 'target_anggaran_total', name: 'Target Anggaran', color: '#f59e0b' },
+        { key: 'realisasi_anggaran_total', name: 'Realisasi Anggaran', color: '#ef4444' },
       ]}
+      isMonetary={true}
     />
   );
 }

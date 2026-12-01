@@ -4,6 +4,7 @@ import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
+import PermissionGate from '../../components/ui/PermissionGate';
 import { SubKegiatanForm } from '../../components/master-data/subkegiatan/SubKegiatanForm';
 import {
   useSubKegiatans,
@@ -12,10 +13,13 @@ import {
   useUpdateSubKegiatan,
   useDeleteSubKegiatan,
 } from '../../hooks/useMasterData';
+import { usePermission } from '../../hooks/usePermission';
+import { MANAGE_SUBKEGIATAN } from '../../lib/permissions';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { SubKegiatan } from '../../types';
 
 export const SubKegiatanPage = () => {
+  const { can } = usePermission();
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,7 +107,7 @@ export const SubKegiatanPage = () => {
     {
       id: 'actions',
       header: 'Aksi',
-      cell: ({ row }) => (
+      cell: ({ row }) => can(MANAGE_SUBKEGIATAN) ? (
         <div className="flex gap-2">
           <button
             onClick={() => {
@@ -124,7 +128,7 @@ export const SubKegiatanPage = () => {
             Hapus
           </button>
         </div>
-      ),
+      ) : null,
     },
   ];
 
@@ -156,13 +160,15 @@ export const SubKegiatanPage = () => {
           </div>
         </form>
 
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
-        >
-          <Plus size={20} />
-          Tambah Sub Kegiatan
-        </button>
+        <PermissionGate permission={MANAGE_SUBKEGIATAN}>
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+          >
+            <Plus size={20} />
+            Tambah Sub Kegiatan
+          </button>
+        </PermissionGate>
       </div>
 
       {/* Table */}

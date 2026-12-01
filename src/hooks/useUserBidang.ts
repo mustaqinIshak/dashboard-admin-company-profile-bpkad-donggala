@@ -24,8 +24,13 @@ export const useUserBidangs = (userId: number, page = 1, perPage = 10) => {
  * Hook untuk fetch user's primary bidang
  */
 export const useUserPrimaryBidang = (userId: number) => {
-  const { data: userBidangs } = useUserBidangs(userId);
-  return (userBidangs || []).find((ub: UserBidang) => ub.is_primary);
+  const { data: userBidangs, isLoading } = useUserBidangs(userId);
+  const primaryBidang = (userBidangs || []).find((ub: UserBidang) => ub.is_primary);
+  
+  return {
+    data: primaryBidang?.bidang || null,
+    isLoading,
+  };
 };
 
 /**

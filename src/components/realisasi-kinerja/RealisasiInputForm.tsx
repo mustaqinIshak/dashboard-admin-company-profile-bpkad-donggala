@@ -3,6 +3,9 @@ import { Check, AlertTriangle, X } from 'lucide-react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import { SelectSearchComponent } from '../ui/SelectSearchComponent';
+import { useAvailableTriwulanByTahapan } from '../../hooks/useTahapanAnggaran';
+import { usePermission } from '../../hooks/usePermission';
+import { MANAGE_TAHAPAN_ANGGARAN } from '../../lib/permissions';
 import type { RealisasiKinerja, KerangkaKinerja, CreateRealisasiKinerjaPayload } from '../../types';
 
 interface RealisasiInputFormProps {
@@ -12,6 +15,9 @@ interface RealisasiInputFormProps {
   onClose?: () => void;
   editId?: number;
   editMode?: boolean;
+  userBidangId?: number;
+  isSuperAdmin?: boolean;
+  tahun?: number;
 }
 
 type TriwulanType = 1 | 2 | 3 | 4;
@@ -23,22 +29,6 @@ const TRIWULAN_MONTHS: Record<TriwulanType, { start: number; end: number; label:
   4: { start: 10, end: 12, label: 'TW4 (Oct-Dec)' },
 };
 
-const isTriwulanAvailable = (tw: TriwulanType): boolean => {
-  const currentMonth = new Date().getMonth() + 1;
-  const { end } = TRIWULAN_MONTHS[tw];
-  return currentMonth >= end;
-};
-
-const getAvailableTriwulan = (): TriwulanType[] => {
-  const available: TriwulanType[] = [];
-  for (let tw = 1; tw <= 4; tw++) {
-    if (isTriwulanAvailable(tw as TriwulanType)) {
-      available.push(tw as TriwulanType);
-    }
-  }
-  return available.length > 0 ? available : [1];
-};
-
 export const RealisasiInputForm = ({
   kerangkaKinerjaList,
   existingRealisasi = [],
@@ -46,9 +36,33 @@ export const RealisasiInputForm = ({
   onClose,
   editId,
   editMode = false,
+  userBidangId,
+  isSuperAdmin = false,
+  tahun = new Date().getFullYear(),
 }: RealisasiInputFormProps) => {
   const [selectedKerangkaId, setSelectedKerangkaId] = useState<number | undefined>();
   const [activeTriwulan, setActiveTriwulan] = useState<TriwulanType>(1);
+  
+  const { can } = usePermission();
+  const hasManageTahapan = can(MANAGE_TAHAPAN_ANGGARAN);
+  
+  // Get available triwulan from tahapan_anggaran only if user has permission
+  const { availableTriwulan } = useAvailableTriwulanByTahapan(tahun, hasManageTahapan);
+  
+  // Filter kerangka based on user's bidang if not super_admin
+  // AND only show sub_kegiatan level
+  const filteredKerangkaList = (isSuperAdmin 
+    ? kerangkaKinerjaList 
+    : kerangkaKinerjaList.filter(k => k.bidang_id === userBidangId)
+  ).filter(k => k.jenis_level === 'sub_kegiatan');
+  
+  // Debug logging
+  useEffect(() => {
+    console.log('DEBUG: kerangkaKinerjaList', kerangkaKinerjaList);
+    console.log('DEBUG: filteredKerangkaList', filteredKerangkaList);
+    console.log('DEBUG: isSuperAdmin', isSuperAdmin);
+    console.log('DEBUG: userBidangId', userBidangId);
+  }, [kerangkaKinerjaList, filteredKerangkaList, isSuperAdmin, userBidangId]);
   const [formData, setFormData] = useState<Record<TriwulanType, {
     realisasi_capaian: string;
     realisasi_anggaran: string;
@@ -63,8 +77,7 @@ export const RealisasiInputForm = ({
   const [showSuccess, setShowSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const availableTriwulan = getAvailableTriwulan();
-  const selectedKerangka = kerangkaKinerjaList.find((k) => k.id === selectedKerangkaId);
+  const selectedKerangka = filteredKerangkaList.find((k) => k.id === selectedKerangkaId);
 
   useEffect(() => {
     if (editMode && editId && existingRealisasi.length > 0) {
@@ -187,9 +200,9 @@ export const RealisasiInputForm = ({
     onClose?.();
   };
 
-  const selectOptions = kerangkaKinerjaList.map((k) => ({
+  const selectOptions = filteredKerangkaList.map((k) => ({
     id: k.id,
-    label: `${k.sub_kegiatan_nama || k.kegiatan_nama || k.program_nama} (Target: ${k.target_capaian} ${k.satuan})`,
+    label: `${k.sub_kegiatan_nama} (Target: ${k.target_capaian} ${k.satuan})`,
   }));
 
   const data = formData[activeTriwulan];
@@ -217,6 +230,15 @@ export const RealisasiInputForm = ({
             <h3 className="font-medium text-red-900">Error</h3>
             <p className="text-sm text-red-700">{errorMessage}</p>
           </div>
+        </div>
+      )}
+
+      {/* Debug Info */}
+      {typeof window !== 'undefined' && (window as any).__DEV__ && (
+        <div className="bg-gray-100 border border-gray-300 rounded-lg p-3 text-xs font-mono">
+          <p>Total kerangka: {kerangkaKinerjaList.length}</p>
+          <p>Filtered kerangka: {filteredKerangkaList.length}</p>
+          <p>Select options: {selectOptions.length}</p>
         </div>
       )}
 

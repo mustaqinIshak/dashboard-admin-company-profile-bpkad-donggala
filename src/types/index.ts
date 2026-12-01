@@ -562,6 +562,7 @@ export interface KerangkaKinerjaOptionResponse {
 export interface DashboardKpiCard {
   label: string;
   value: string | number;
+  formatted?: string;
   format?: string;
   color?: string;
   icon?: string;
@@ -570,12 +571,13 @@ export interface DashboardKpiCard {
 
 export interface TrendTriwulan {
   triwulan: number;
-  target_kinerja: string;
-  realisasi_kinerja: string;
-  persentase_capaian_kinerja: string;
-  target_anggaran: string;
-  realisasi_anggaran: string;
-  persentase_serapan: string;
+  target_kinerja_total: number | string;
+  realisasi_kinerja_total: number | string;
+  persentase_capaian: number | string;
+  target_anggaran_total: number | string;
+  realisasi_anggaran_total: number | string;
+  persentase_serapan: number | string;
+  count_realisasi: number;
 }
 
 export interface PerbandinganBidang {
@@ -583,8 +585,8 @@ export interface PerbandinganBidang {
   bidang_nama: string;
   total_pagu: string;
   total_realisasi_anggaran: string;
-  persentase_serapan: string;
-  rata_rata_capaian_kinerja: string;
+  persentase_serapan_anggaran: string;
+  persentase_capaian_kinerja: string;
 }
 
 export interface ForecastData {

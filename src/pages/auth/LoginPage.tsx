@@ -129,14 +129,14 @@ const LoginPage: React.FC = () => {
             <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-4">
               <Lock className="h-8 w-8" />
             </div>
-            <h1 className="text-2xl font-bold">BPKAD Donggala</h1>
-            <p className="text-blue-200 text-sm mt-1">Panel Admin</p>
+            <h1 className="text-2xl font-bold">SI-MONA</h1>
+            <p className="text-blue-200 text-sm mt-1">Sistem informasi monitoring dan evaluasi sakip</p>
           </div>
 
           {/* Form */}
           <div className="px-8 py-8">
             <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center">
-              Masuk ke Dashboard
+              Silahkan Login
             </h2>
 
             {/* Lockout banner */}

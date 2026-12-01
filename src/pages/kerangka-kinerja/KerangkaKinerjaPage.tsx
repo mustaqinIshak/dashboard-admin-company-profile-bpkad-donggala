@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Copy } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
+import PermissionGate from '../../components/ui/PermissionGate';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
 import { TahapanAnggaranForm, KerangkaKinerjaForm } from '../../components/kerangka-kinerja';
@@ -21,6 +22,13 @@ import {
   useDeleteKerangkaKinerja,
 } from '../../hooks/useKerangkaKinerja';
 import { useIndikators } from '../../hooks/useMasterData';
+import { usePermission } from '../../hooks/usePermission';
+import {
+  MANAGE_TAHAPAN_ANGGARAN,
+  CREATE_KERANGKA_KINERJA,
+  EDIT_KERANGKA_KINERJA,
+  DELETE_KERANGKA_KINERJA,
+} from '../../lib/permissions';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TahapanAnggaran, KerangkaKinerja, CreateTahapanAnggaranPayload, CreateKerangkaKinerjaPayload } from '../../types';
 
@@ -30,6 +38,9 @@ export const KerangkaKinerjaPage = () => {
   const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
   const [selectedProgramId, setSelectedProgramId] = useState<number | undefined>();
   const [selectedKegiatanId, setSelectedKegiatanId] = useState<number | undefined>();
+  
+  // Permission-based access control
+  const { can } = usePermission();
   
   // Tahapan Anggaran state
   const [isTahapanModalOpen, setIsTahapanModalOpen] = useState(false);
@@ -48,7 +59,7 @@ export const KerangkaKinerjaPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
 
   // API queries
-  const { data: tahapansData } = useTahapanAnggarans(selectedYear, 1, 100);
+  const { data: tahapansData, isLoading: isTahapanLoading } = useTahapanAnggarans(selectedYear, 1, 100);
   const { data: bidangsResponseData } = useKerangkaKinerjaBidangs();
   const { data: programsData } = useKerangkaKinerjaPrograms(selectedBidangId);
   const { data: kegiatansData } = useKerangkaKinerjaKegiatans(selectedProgramId);
@@ -257,27 +268,36 @@ export const KerangkaKinerjaPage = () => {
       cell: ({ row }) => {
         return (
           <div className="flex gap-2">
-            <button
-              onClick={() => handleEditTahapan(row.original)}
-              className="text-blue-600 hover:text-blue-900 p-1"
-              title="Edit"
-            >
-              <Edit2 size={18} />
-            </button>
-            <button
-              onClick={() => handleCloneTahapan(row.original)}
-              className="text-green-600 hover:text-green-900 p-1"
-              title="Clone"
-            >
-              <Copy size={18} />
-            </button>
-            <button
-              onClick={() => handleDeleteTahapan(row.original)}
-              className="text-red-600 hover:text-red-900 p-1"
-              title="Delete"
-            >
-              <Trash2 size={18} />
-            </button>
+            {can(EDIT_KERANGKA_KINERJA) && (
+              <button
+                onClick={() => handleEditTahapan(row.original)}
+                className="text-blue-600 hover:text-blue-900 p-1 disabled:opacity-50"
+                title="Edit"
+              >
+                <Edit2 size={18} />
+              </button>
+            )}
+            {can(MANAGE_TAHAPAN_ANGGARAN) && (
+              <button
+                onClick={() => handleCloneTahapan(row.original)}
+                className="text-green-600 hover:text-green-900 p-1 disabled:opacity-50"
+                title="Clone"
+              >
+                <Copy size={18} />
+              </button>
+            )}
+            {can(DELETE_KERANGKA_KINERJA) && (
+              <button
+                onClick={() => handleDeleteTahapan(row.original)}
+                className="text-red-600 hover:text-red-900 p-1 disabled:opacity-50"
+                title="Delete"
+              >
+                <Trash2 size={18} />
+              </button>
+            )}
+            {!can(MANAGE_TAHAPAN_ANGGARAN) && (
+              <span className="text-xs text-gray-400 italic">No access</span>
+            )}
           </div>
         );
       },
@@ -305,10 +325,37 @@ export const KerangkaKinerjaPage = () => {
       },
     },
     {
-      accessorKey: 'program',
-      header: 'Program',
-      cell: ({ row }) => (
-        <span>{row.original.program?.nama || '-'}</span>
+      accessorKey: 'kode_dan_nama',
+      header: 'Kode & Nama',
+      cell: ({ row }) => {
+        const level = row.original.jenis_level;
+        let kode = '';
+        let nama = '';
+
+        if (level === 'program' && row.original.program) {
+          kode = row.original.program.kode || '';
+          nama = row.original.program.nama || '';
+        } else if (level === 'kegiatan' && row.original.kegiatan) {
+          kode = row.original.kegiatan.kode || '';
+          nama = row.original.kegiatan.nama || '';
+        } else if (level === 'sub_kegiatan' && row.original.sub_kegiatan) {
+          kode = row.original.sub_kegiatan.kode || '';
+          nama = row.original.sub_kegiatan.nama || '';
+        }
+
+        return (
+          <div className="flex flex-col">
+            <span className="font-mono text-sm text-gray-600">{kode || '-'}</span>
+            <span className="text-sm font-medium text-gray-900">{nama || '-'}</span>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'indikator_nama',
+      header: 'Indikator',
+      cell: ({ getValue }) => (
+        <span className="text-sm">{getValue() as string || '-'}</span>
       ),
     },
     {
@@ -375,20 +422,38 @@ export const KerangkaKinerjaPage = () => {
             ))}
           </select>
         </div>
-        <button
-          onClick={() => setIsTahapanModalOpen(true)}
-          className="mt-6 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md flex items-center gap-2 transition-colors"
-        >
-          <Plus size={20} /> Buat Tahapan
-        </button>
+        
+        {/* Show "Buat Tahapan" button only if user has manage_tahapan_anggaran permission */}
+        <PermissionGate permission={MANAGE_TAHAPAN_ANGGARAN}>
+          <button
+            onClick={() => setIsTahapanModalOpen(true)}
+            className="mt-6 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md flex items-center gap-2 transition-colors"
+          >
+            <Plus size={20} /> Buat Tahapan
+          </button>
+          <div className="mt-6 p-3 bg-yellow-50 border border-yellow-200 rounded-md text-sm text-yellow-700 flex items-center gap-2">
+            <span>⚠️ Anda tidak memiliki akses untuk membuat tahapan anggaran.</span>
+          </div>
+        </PermissionGate>
       </div>
 
       {/* Tahapan Anggaran Section */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
         <h2 className="text-xl font-bold text-gray-900 mb-4">Tahapan Anggaran</h2>
-        <div className="overflow-x-auto">
-          <DataTable columns={tahapanColumns} data={tahapanList} />
-        </div>
+        {isTahapanLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="text-center">
+              <div className="mb-4 inline-block">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              </div>
+              <p className="text-gray-600 text-sm">Memuat data tahapan anggaran...</p>
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <DataTable columns={tahapanColumns} data={tahapanList} />
+          </div>
+        )}
       </div>
 
       {/* Bidang Selection - Only show if user has multiple bidangs */}
@@ -423,18 +488,30 @@ export const KerangkaKinerjaPage = () => {
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-gray-900">Kerangka Kinerja</h2>
-          <button
-            onClick={() => setIsKerangkaModalOpen(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md flex items-center gap-2 transition-colors"
-          >
-            <Plus size={20} /> Buat Kerangka
-          </button>
+          <PermissionGate permission={CREATE_KERANGKA_KINERJA}>
+            <button
+              onClick={() => setIsKerangkaModalOpen(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md flex items-center gap-2 transition-colors"
+            >
+              <Plus size={20} /> Buat Kerangka
+            </button>
+          </PermissionGate>
         </div>
         <div className="overflow-x-auto">
           <DataTable columns={kerangkaColumns} data={kerangkaData?.data || []} />
         </div>
         {kerangkaData && (
-          <div className="mt-4">
+          <div className="mt-6 flex flex-col gap-4">
+            {/* Pagination Info */}
+            <div className="flex items-center justify-between bg-gray-50 p-4 rounded-lg border border-gray-200">
+              <div className="text-sm text-gray-700">
+                <span className="font-medium">Total Data:</span> {kerangkaData.total} | 
+                <span className="font-medium ml-3">Halaman:</span> {kerangkaData.current_page} dari {kerangkaData.last_page} | 
+                <span className="font-medium ml-3">Per Halaman:</span> {kerangkaData.per_page}
+              </div>
+            </div>
+            
+            {/* Pagination Controls */}
             <Pagination
               currentPage={currentPage}
               lastPage={kerangkaData.last_page}

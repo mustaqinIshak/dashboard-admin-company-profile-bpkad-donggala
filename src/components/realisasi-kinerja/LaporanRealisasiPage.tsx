@@ -4,7 +4,7 @@ import Button from '../ui/Button';
 import { SelectSearchComponent } from '../ui/SelectSearchComponent';
 import { DataTable } from '../ui/DataTable';
 import Pagination from '../ui/Pagination';
-import { RealisasiDetailModal } from './RealisasiDetailModal';
+import { LaporanDetailModal } from './LaporanDetailModal';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { LaporanRealisasiItem, LaporanRealisasiSummary, Bidang } from '../../types';
 
@@ -23,6 +23,7 @@ interface LaporanRealisasiPageProps {
   onTahunChange?: (tahun: number) => void;
   onExportExcel?: (tahun: number, bidangId?: number) => Promise<void>;
   onPageChange?: (page: number) => void;
+  isSuperAdmin?: boolean;
 }
 
 const formatCurrency = (value: string | number): string => {
@@ -54,13 +55,14 @@ export const LaporanRealisasiPage = ({
   onTahunChange,
   onExportExcel,
   onPageChange,
+  isSuperAdmin = false,
 }: LaporanRealisasiPageProps) => {
   const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
   const [selectedTahun, setSelectedTahun] = useState(tahun);
   const [isExporting, setIsExporting] = useState(false);
   const [currentPage, setCurrentPage] = useState(pagination.current_page || 1);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [selectedRealisasiId, setSelectedRealisasiId] = useState<number | undefined>();
+  const [selectedLaporan, setSelectedLaporan] = useState<LaporanRealisasiItem | null>(null);
 
   const handleBidangChange = (value?: number) => {
     setSelectedBidangId(value);
@@ -276,7 +278,7 @@ export const LaporanRealisasiPage = ({
       cell: ({ row }) => (
         <button
           onClick={() => {
-            setSelectedRealisasiId(row.original.id);
+            setSelectedLaporan(row.original);
             setShowDetailModal(true);
           }}
           className="text-blue-600 hover:text-blue-800 font-medium text-sm"
@@ -324,19 +326,21 @@ export const LaporanRealisasiPage = ({
           </select>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Pilih Bidang (Opsional)
-          </label>
-          <SelectSearchComponent
-            options={bidangOptions}
-            value={selectedBidangId}
-            onChange={(value) => handleBidangChange(value as number)}
-            placeholder="Semua Bidang"
-            searchPlaceholder="Cari bidang..."
-            isClearable
-          />
-        </div>
+        {isSuperAdmin && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Pilih Bidang (Opsional)
+            </label>
+            <SelectSearchComponent
+              options={bidangOptions}
+              value={selectedBidangId}
+              onChange={(value) => handleBidangChange(value as number)}
+              placeholder="Semua Bidang"
+              searchPlaceholder="Cari bidang..."
+              isClearable
+            />
+          </div>
+        )}
       </div>
 
       {/* Summary Cards */}
@@ -449,16 +453,14 @@ export const LaporanRealisasiPage = ({
       </div>
 
       {/* Detail Modal */}
-      {selectedRealisasiId && (
-        <RealisasiDetailModal
-          isOpen={showDetailModal}
-          realisasiId={selectedRealisasiId}
-          onClose={() => {
-            setShowDetailModal(false);
-            setSelectedRealisasiId(undefined);
-          }}
-        />
-      )}
+      <LaporanDetailModal
+        laporan={selectedLaporan}
+        isOpen={showDetailModal}
+        onClose={() => {
+          setShowDetailModal(false);
+          setSelectedLaporan(null);
+        }}
+      />
     </div>
   );
 };

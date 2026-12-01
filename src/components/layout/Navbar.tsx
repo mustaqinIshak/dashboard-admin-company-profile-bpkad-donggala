@@ -39,7 +39,7 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick, title }) => {
         <div>
           <h2 className="font-semibold text-gray-800">{title}</h2>
           <p className="text-xs text-gray-500">
-            Badan Pengelolaan Keuangan dan Aset Daerah
+            Sistem informasi monitoring dan evaluasi sakip
           </p>
         </div>
       </div>

@@ -2,20 +2,32 @@ import { useState, useEffect } from 'react';
 import { Plus, Eye } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
+import PermissionGate from '../../components/ui/PermissionGate';
 import RealisasiInputForm from '../../components/realisasi-kinerja/RealisasiInputForm';
 import LaporanRealisasiPage from '../../components/realisasi-kinerja/LaporanRealisasiPage';
 import { 
   useKerangkaKinerjaList,
-  useRealisasiByKerangka,
   useLaporanRealisasiTahunan,
   useCreateRealisasi,
   useExportLaporanExcel,
 } from '../../hooks/useRealisasiKinerja';
+import { useAuthStore } from '../../stores/authStore';
+import { useUserPrimaryBidang } from '../../hooks/useUserBidang';
+import { usePermission } from '../../hooks/usePermission';
 import { bidangApi } from '../../api';
+import {
+  CREATE_REALISASI_KINERJA,
+  VIEW_LAPORAN_REALISASI,
+} from '../../lib/permissions';
 import type { Bidang } from '../../types';
 
 export const RealisasiKinerjaPage = () => {
   const currentYear = new Date().getFullYear();
+  const { user } = useAuthStore();
+  const { can: canViewLaporan } = usePermission();
+  const hasLaporanPermission = canViewLaporan(VIEW_LAPORAN_REALISASI);
+  const isSuperAdmin = user?.roles?.some((r) => r.name === 'super_admin') ?? false;
+  
   const [tahun, setTahun] = useState(currentYear);
   const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
   const [currentPage, setCurrentPage] = useState(1);
@@ -23,7 +35,18 @@ export const RealisasiKinerjaPage = () => {
   const [activeTab, setActiveTab] = useState<'input' | 'laporan'>('input');
   const [bidangList, setBidangList] = useState<Bidang[]>([]);
 
-  // Fetch bidang list
+  // Get user's primary bidang
+  const userBidangResult = useUserPrimaryBidang(user?.id || 0);
+  const userPrimaryBidang = userBidangResult?.data;
+
+  // Auto-select user's primary bidang when available
+  useEffect(() => {
+    if (userPrimaryBidang?.id && !selectedBidangId) {
+      setSelectedBidangId(userPrimaryBidang.id);
+    }
+  }, [userPrimaryBidang, selectedBidangId]);
+
+  // Fetch bidang list (all users can see bidang list for filtering)
   useEffect(() => {
     const fetchBidang = async () => {
       try {
@@ -39,9 +62,8 @@ export const RealisasiKinerjaPage = () => {
   // Hooks
   const { data: kerangkaResponse } = useKerangkaKinerjaList(tahun, selectedBidangId);
   const kerangkaList = kerangkaResponse || [];
-  const { data: realisasiResponse } = useRealisasiByKerangka(1, 1, 1000);
-  const realisasiData = realisasiResponse || { data: [] };
-  const { data: laporanData } = useLaporanRealisasiTahunan(tahun, selectedBidangId, currentPage, 50);
+  // Only fetch laporan if user has permission to view it
+  const { data: laporanData } = useLaporanRealisasiTahunan(tahun, selectedBidangId, currentPage, 50, hasLaporanPermission);
   const createRealisasi = useCreateRealisasi();
   const exportExcel = useExportLaporanExcel();
 
@@ -92,13 +114,15 @@ export const RealisasiKinerjaPage = () => {
             </p>
           </div>
           {activeTab === 'input' && (
-            <Button
-              variant="primary"
-              icon={<Plus className="w-4 h-4" />}
-              onClick={() => setIsInputModalOpen(true)}
-            >
-              Input Realisasi
-            </Button>
+            <PermissionGate permission={CREATE_REALISASI_KINERJA}>
+              <Button
+                variant="primary"
+                icon={<Plus className="w-4 h-4" />}
+                onClick={() => setIsInputModalOpen(true)}
+              >
+                Input Realisasi
+              </Button>
+            </PermissionGate>
           )}
         </div>
 
@@ -114,17 +138,19 @@ export const RealisasiKinerjaPage = () => {
           >
             Input Realisasi
           </button>
-          <button
-            onClick={() => { setActiveTab('laporan'); setCurrentPage(1); }}
-            className={`px-4 py-3 font-medium text-sm border-b-2 transition-colors ${
-              activeTab === 'laporan'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Eye className="w-4 h-4 inline mr-2" />
-            Laporan Konsolidasi
-          </button>
+          {hasLaporanPermission && (
+            <button
+              onClick={() => { setActiveTab('laporan'); setCurrentPage(1); }}
+              className={`px-4 py-3 font-medium text-sm border-b-2 transition-colors ${
+                activeTab === 'laporan'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <Eye className="w-4 h-4 inline mr-2" />
+              Laporan Konsolidasi
+            </button>
+          )}
         </div>
 
         {/* Content */}
@@ -150,9 +176,12 @@ export const RealisasiKinerjaPage = () => {
                 >
                   <RealisasiInputForm
                     kerangkaKinerjaList={kerangkaList}
-                    existingRealisasi={realisasiData?.data || []}
+                    existingRealisasi={[]}
                     onSave={handleSaveRealisasi}
                     onClose={() => setIsInputModalOpen(false)}
+                    userBidangId={selectedBidangId || userPrimaryBidang?.id}
+                    tahun={tahun}
+                    isSuperAdmin={isSuperAdmin}
                   />
                 </Modal>
               )}

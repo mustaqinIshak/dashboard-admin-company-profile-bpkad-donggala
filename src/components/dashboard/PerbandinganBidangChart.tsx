@@ -22,8 +22,8 @@ export function PerbandinganBidangChart({
   // Transform data for Recharts
   const chartData = data.map((item) => ({
     name: item.bidang_nama,
-    serapan: parseFloat(item.persentase_serapan) || 0,
-    capaian: parseFloat(item.rata_rata_capaian_kinerja) || 0,
+    serapan: parseFloat(String(item.persentase_serapan_anggaran)) || 0,
+    capaian: parseFloat(String(item.persentase_capaian_kinerja)) || 0,
   }));
 
   return (

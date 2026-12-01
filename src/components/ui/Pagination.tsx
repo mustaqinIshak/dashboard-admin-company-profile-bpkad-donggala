@@ -12,7 +12,34 @@ const Pagination: React.FC<PaginationProps> = ({
   lastPage,
   onPageChange,
 }) => {
-  if (lastPage <= 1) return null;
+  if (lastPage <= 1) {
+    // Still show pagination controls even with 1 page, just disabled
+    return (
+      <div className="flex items-center justify-center gap-1">
+        <button
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={true}
+          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+
+        <button
+          className="min-w-[36px] h-9 rounded-lg text-sm font-medium bg-blue-600 text-white"
+        >
+          1
+        </button>
+
+        <button
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={true}
+          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
 
   const pages = Array.from({ length: lastPage }, (_, i) => i + 1);
 

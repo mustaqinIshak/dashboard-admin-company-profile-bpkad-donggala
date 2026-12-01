@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDashboardComplete } from '@/hooks/useDashboard';
+import { useBidangs } from '@/hooks/useMasterData';
 import { KpiCardGrid } from '@/components/dashboard/KpiCardGrid';
 import { TrendKinerjaChart, TrendAnggaranChart } from '@/components/dashboard/TrendChart';
 import { PerbandinganBidangChart } from '@/components/dashboard/PerbandinganBidangChart';
@@ -17,12 +18,15 @@ const tahunSekarang = new Date().getFullYear();
 function DashboardPage() {
   // const { user } = useAuthStore();
   const [selectedTahun, setSelectedTahun] = useState(tahunSekarang);
-  // const [selectedBidang, setSelectedBidang] = useState<number | undefined>();
+  const [selectedBidang, setSelectedBidang] = useState<number | undefined>();
 
   const { data: dashboardData, isLoading, error } = useDashboardComplete(
-    selectedTahun
-    // selectedBidang
+    selectedTahun,
+    selectedBidang
   );
+
+  const { data: bidangsResponse } = useBidangs(1, 100);
+  const bidangs: any[] = Array.isArray(bidangsResponse?.data) ? bidangsResponse.data : [];
 
   if (isLoading) {
     return (
@@ -68,9 +72,31 @@ function DashboardPage() {
           <h1 className="text-3xl font-bold text-gray-900">Dashboard Kinerja</h1>
           <p className="mt-1 text-gray-600">
             Pantau capaian kinerja dan anggaran Tahun {selectedTahun}
+            {selectedBidang && bidangs
+              ? ` - ${bidangs.find((b) => b.id === selectedBidang)?.nama || ''}`
+              : ' (Semua Bidang)'}
           </p>
         </div>
         <div className="flex gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700">
+              Bidang
+            </label>
+            <select
+              value={selectedBidang || ''}
+              onChange={(e) =>
+                setSelectedBidang(e.target.value ? parseInt(e.target.value) : undefined)
+              }
+              className="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">Semua Bidang</option>
+              {bidangs?.map((bidang) => (
+                <option key={bidang.id} value={bidang.id}>
+                  {bidang.nama}
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label className="block text-sm font-medium text-gray-700">
               Tahun Anggaran

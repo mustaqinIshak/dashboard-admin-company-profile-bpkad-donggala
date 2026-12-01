@@ -4,6 +4,7 @@ import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
+import PermissionGate from '../../components/ui/PermissionGate';
 import { KegiatanForm } from '../../components/master-data/kegiatan/KegiatanForm';
 import {
   useKegiatans,
@@ -12,10 +13,13 @@ import {
   useUpdateKegiatan,
   useDeleteKegiatan,
 } from '../../hooks/useMasterData';
+import { usePermission } from '../../hooks/usePermission';
+import { MANAGE_KEGIATAN } from '../../lib/permissions';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Kegiatan } from '../../types';
 
 export const KegiatanPage = () => {
+  const { can } = usePermission();
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,7 +107,7 @@ export const KegiatanPage = () => {
     {
       id: 'actions',
       header: 'Aksi',
-      cell: ({ row }) => (
+      cell: ({ row }) => can(MANAGE_KEGIATAN) ? (
         <div className="flex gap-2">
           <button
             onClick={() => {
@@ -124,7 +128,7 @@ export const KegiatanPage = () => {
             Hapus
           </button>
         </div>
-      ),
+      ) : null,
     },
   ];
 
@@ -156,13 +160,15 @@ export const KegiatanPage = () => {
           </div>
         </form>
 
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
-        >
-          <Plus size={20} />
-          Tambah Kegiatan
-        </button>
+        <PermissionGate permission={MANAGE_KEGIATAN}>
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+          >
+            <Plus size={20} />
+            Tambah Kegiatan
+          </button>
+        </PermissionGate>
       </div>
 
       {/* Table */}

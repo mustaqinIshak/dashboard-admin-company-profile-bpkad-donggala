@@ -4,6 +4,7 @@ import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import { DataTable } from '../../components/ui/DataTable';
 import Pagination from '../../components/ui/Pagination';
+import PermissionGate from '../../components/ui/PermissionGate';
 import { BidangForm } from '../../components/master-data/bidang/BidangForm';
 import {
   useBidangs,
@@ -11,10 +12,13 @@ import {
   useUpdateBidang,
   useDeleteBidang,
 } from '../../hooks/useMasterData';
+import { usePermission } from '../../hooks/usePermission';
+import { MANAGE_BIDANG } from '../../lib/permissions';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Bidang } from '../../types';
 
 export const BidangPage = () => {
+  const { can } = usePermission();
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,7 +100,7 @@ export const BidangPage = () => {
     {
       id: 'actions',
       header: 'Aksi',
-      cell: ({ row }) => (
+      cell: ({ row }) => can(MANAGE_BIDANG) ? (
         <div className="flex gap-2">
           <button
             onClick={() => {
@@ -117,7 +121,7 @@ export const BidangPage = () => {
             Hapus
           </button>
         </div>
-      ),
+      ) : null,
     },
   ];
 
@@ -149,13 +153,15 @@ export const BidangPage = () => {
           </div>
         </form>
 
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
-        >
-          <Plus size={20} />
-          Tambah Bidang
-        </button>
+        <PermissionGate permission={MANAGE_BIDANG}>
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+          >
+            <Plus size={20} />
+            Tambah Bidang
+          </button>
+        </PermissionGate>
       </div>
 
       {/* Table */}
