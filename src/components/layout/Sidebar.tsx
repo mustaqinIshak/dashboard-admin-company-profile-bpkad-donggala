@@ -61,6 +61,14 @@ const navItems = [
     ],
   },
   {
+    group: 'Perencanaan',
+    items: [
+      { to: '/kerangka-kinerja', label: 'Kerangka Kinerja', icon: BarChart3, permissions: [VIEW_KERANGKA_KINERJA] },
+      { to: '/realisasi-kinerja', label: 'Realisasi Kinerja', icon: BarChart3, permissions: [VIEW_REALISASI_KINERJA] },
+      // { to: '/tahapan-anggaran', label: 'Tahapan Anggaran', icon: BarChart3, permissions: [MANAGE_TAHAPAN_ANGGARAN] },
+    ],
+  },
+  {
     group: 'Konten',
     items: [
       { to: '/profile',    label: 'Profil Instansi', icon: Building2, permissions: [MANAGE_PROFILE] },
@@ -98,14 +106,6 @@ const navItems = [
       { to: '/master-data/sub-kegiatan', label: 'Sub Kegiatan', icon: Database, permissions: [MANAGE_SUBKEGIATAN] },
       { to: '/master-data/indikator', label: 'Indikator', icon: Database, permissions: [MANAGE_INDIKATOR] },
       { to: '/master-data/satuan', label: 'Satuan', icon: Database, permissions: [MANAGE_SATUAN] },
-    ],
-  },
-  {
-    group: 'Perencanaan',
-    items: [
-      { to: '/kerangka-kinerja', label: 'Kerangka Kinerja', icon: BarChart3, permissions: [VIEW_KERANGKA_KINERJA] },
-      { to: '/realisasi-kinerja', label: 'Realisasi Kinerja', icon: BarChart3, permissions: [VIEW_REALISASI_KINERJA] },
-      { to: '/tahapan-anggaran', label: 'Tahapan Anggaran', icon: BarChart3, permissions: [MANAGE_TAHAPAN_ANGGARAN] },
     ],
   },
   {

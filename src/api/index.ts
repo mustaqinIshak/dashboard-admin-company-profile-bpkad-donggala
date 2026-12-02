@@ -381,3 +381,21 @@ export const laporanRealisasiApi = {
     }),
 };
 
+// Dashboard APIs
+export const dashboardApi = {
+  getRingkasanKinerja: (tahun: number, bidangId?: number) =>
+    api.get('/dashboard/ringkasan-kinerja', {
+      params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
+    }),
+  getForecast: (tahun: number, bidangId?: number) =>
+    api.get('/dashboard/forecast', {
+      params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
+    }),
+  getForecastSingle: (kerangkaKinerjaId: number) =>
+    api.get(`/dashboard/forecast/${kerangkaKinerjaId}`),
+  getComplete: (tahun: number, bidangId?: number) =>
+    api.get('/dashboard/complete', {
+      params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
+    }),
+};
+

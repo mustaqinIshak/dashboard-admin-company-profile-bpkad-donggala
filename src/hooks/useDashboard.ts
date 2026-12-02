@@ -1,13 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
-import type {
-  RingkasanKinerjaResponse,
-  ForecastReportResponse,
-  ForecastData,
-  DashboardCompleteResponse,
-} from '@/types';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost/api';
+import { dashboardApi } from '../api';
 
 /**
  * Fetch ringkasan kinerja (KPI cards, trend per triwulan, perbandingan bidang)
@@ -16,13 +8,7 @@ export function useRingkasanKinerja(tahun: number, bidangId?: number) {
   return useQuery({
     queryKey: ['ringkasanKinerja', tahun, bidangId],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      params.append('tahun', tahun.toString());
-      if (bidangId) params.append('bidang_id', bidangId.toString());
-
-      const response = await axios.get<{ data: RingkasanKinerjaResponse }>(
-        `${API_BASE}/dashboard/ringkasan-kinerja?${params.toString()}`
-      );
+      const response = await dashboardApi.getRingkasanKinerja(tahun, bidangId);
       return response.data.data;
     },
     enabled: !!tahun,
@@ -37,13 +23,7 @@ export function useForecast(tahun: number, bidangId?: number) {
   return useQuery({
     queryKey: ['forecast', tahun, bidangId],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      params.append('tahun', tahun.toString());
-      if (bidangId) params.append('bidang_id', bidangId.toString());
-
-      const response = await axios.get<{ data: ForecastReportResponse }>(
-        `${API_BASE}/dashboard/forecast?${params.toString()}`
-      );
+      const response = await dashboardApi.getForecast(tahun, bidangId);
       return response.data.data;
     },
     enabled: !!tahun,
@@ -58,9 +38,7 @@ export function useForecastSingle(kerangkaKinerjaId: number) {
   return useQuery({
     queryKey: ['forecastSingle', kerangkaKinerjaId],
     queryFn: async () => {
-      const response = await axios.get<{ data: ForecastData }>(
-        `${API_BASE}/dashboard/forecast/${kerangkaKinerjaId}`
-      );
+      const response = await dashboardApi.getForecastSingle(kerangkaKinerjaId);
       return response.data.data;
     },
     enabled: !!kerangkaKinerjaId,
@@ -75,13 +53,7 @@ export function useDashboardComplete(tahun: number, bidangId?: number) {
   return useQuery({
     queryKey: ['dashboardComplete', tahun, bidangId],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      params.append('tahun', tahun.toString());
-      if (bidangId) params.append('bidang_id', bidangId.toString());
-
-      const response = await axios.get<{ data: DashboardCompleteResponse }>(
-        `${API_BASE}/dashboard/complete?${params.toString()}`
-      );
+      const response = await dashboardApi.getComplete(tahun, bidangId);
       return response.data.data;
     },
     enabled: !!tahun,
