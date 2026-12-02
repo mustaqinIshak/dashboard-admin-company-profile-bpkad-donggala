@@ -37,7 +37,6 @@ import {
   MANAGE_SATUAN,
   VIEW_KERANGKA_KINERJA,
   VIEW_REALISASI_KINERJA,
-  MANAGE_TAHAPAN_ANGGARAN,
 } from '../../lib/permissions';
 
 interface SidebarProps {
