@@ -15,7 +15,6 @@ import {
   useCreateTahapanAnggaran,
   useUpdateTahapanAnggaran,
   useDeleteTahapanAnggaran,
-  useCloneTahapanAnggaran,
   useKerangkaKinerjas,
   useCreateKerangkaKinerja,
   useUpdateKerangkaKinerja,
@@ -46,10 +45,7 @@ export const KerangkaKinerjaPage = () => {
   const [isTahapanModalOpen, setIsTahapanModalOpen] = useState(false);
   const [isEditTahapanModalOpen, setIsEditTahapanModalOpen] = useState(false);
   const [isDeleteTahapanModalOpen, setIsDeleteTahapanModalOpen] = useState(false);
-  const [isCloneTahapanModalOpen, setIsCloneTahapanModalOpen] = useState(false);
   const [selectedTahapan, setSelectedTahapan] = useState<TahapanAnggaran | null>(null);
-  const [cloneSourceTahapan, setCloneSourceTahapan] = useState<TahapanAnggaran | null>(null);
-  const [cloneTargetTahapan, setCloneTargetTahapan] = useState<TahapanAnggaran | null>(null);
 
   // Kerangka Kinerja state
   const [isKerangkaModalOpen, setIsKerangkaModalOpen] = useState(false);
@@ -71,7 +67,6 @@ export const KerangkaKinerjaPage = () => {
   const createTahapan = useCreateTahapanAnggaran();
   const updateTahapan = useUpdateTahapanAnggaran();
   const deleteTahapan = useDeleteTahapanAnggaran();
-  const cloneTahapan = useCloneTahapanAnggaran();
   const createKerangka = useCreateKerangkaKinerja();
   const updateKerangka = useUpdateKerangkaKinerja();
   const deleteKerangka = useDeleteKerangkaKinerja();
@@ -170,19 +165,6 @@ export const KerangkaKinerjaPage = () => {
       await deleteTahapan.mutateAsync(selectedTahapan.id);
       setIsDeleteTahapanModalOpen(false);
       setSelectedTahapan(null);
-    }
-  };
-
-
-  const handleConfirmClone = async () => {
-    if (cloneSourceTahapan && cloneTargetTahapan) {
-      await cloneTahapan.mutateAsync({
-        sourceId: cloneSourceTahapan.id,
-        targetId: cloneTargetTahapan.id,
-      });
-      setIsCloneTahapanModalOpen(false);
-      setCloneSourceTahapan(null);
-      setCloneTargetTahapan(null);
     }
   };
 
