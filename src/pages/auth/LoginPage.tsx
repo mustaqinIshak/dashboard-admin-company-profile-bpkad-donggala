@@ -10,6 +10,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { extractApiData } from '../../utils';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
+import logo from '../../../public/logo.svg';
 
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
@@ -126,11 +127,10 @@ const LoginPage: React.FC = () => {
         <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-8 py-8 text-white text-center">
-            <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Lock className="h-8 w-8" />
+            <div className="rounded-xl flex items-center justify-center mx-auto ">
+              {/* <Lock className="h-8 w-8" /> */}
+              <img src={logo} alt='SI-MONA' className="mx-auto mb-3 w-44 sm:w-56 md:w-64 h-auto object-contain" />
             </div>
-            <h1 className="text-2xl font-bold">SI-MONA</h1>
-            <p className="text-blue-200 text-sm mt-1">Sistem informasi monitoring dan evaluasi sakip</p>
           </div>
 
           {/* Form */}

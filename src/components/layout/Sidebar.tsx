@@ -38,6 +38,7 @@ import {
   VIEW_KERANGKA_KINERJA,
   VIEW_REALISASI_KINERJA,
 } from '../../lib/permissions';
+import logo from "../../../public/logo.svg"
 
 interface SidebarProps {
   isOpen: boolean;
@@ -148,8 +149,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         {/* Logo */}
         <div className="flex items-center justify-between p-5 border-b border-blue-700">
           <div>
-            <h1 className="font-bold text-lg leading-tight">SI-MONA</h1>
-            <p className="text-blue-300 text-xs">Sistem informasi monitoring dan evaluasi sakip</p>
+            <img src={logo} alt='SI-MONA' className="mx-auto mb-3 w-44 sm:w-56 md:w-64 h-auto object-contain" />
           </div>
           <button
             onClick={onClose}

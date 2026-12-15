@@ -277,7 +277,7 @@ export const KerangkaKinerjaPage = () => {
                 <Edit2 size={18} />
               </button>
             )}
-            {can(MANAGE_TAHAPAN_ANGGARAN) && (
+            {/* {can(MANAGE_TAHAPAN_ANGGARAN) && (
               <button
                 onClick={() => handleCloneTahapan(row.original)}
                 className="text-green-600 hover:text-green-900 p-1 disabled:opacity-50"
@@ -285,7 +285,7 @@ export const KerangkaKinerjaPage = () => {
               >
                 <Copy size={18} />
               </button>
-            )}
+            )} */}
             {can(DELETE_KERANGKA_KINERJA) && (
               <button
                 onClick={() => handleDeleteTahapan(row.original)}
@@ -386,13 +386,13 @@ export const KerangkaKinerjaPage = () => {
             >
               <Edit2 size={18} />
             </button>
-            <button
+            {/* <button
               onClick={() => handleDeleteKerangka(row.original)}
               className="text-red-600 hover:text-red-900 p-1"
               title="Delete"
             >
               <Trash2 size={18} />
-            </button>
+            </button> */}
           </div>
         );
       },
