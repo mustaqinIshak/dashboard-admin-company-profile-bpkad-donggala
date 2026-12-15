@@ -173,10 +173,6 @@ export const KerangkaKinerjaPage = () => {
     }
   };
 
-  const handleCloneTahapan = (tahapan: TahapanAnggaran) => {
-    setCloneTargetTahapan(tahapan);
-    setIsCloneTahapanModalOpen(true);
-  };
 
   const handleConfirmClone = async () => {
     if (cloneSourceTahapan && cloneTargetTahapan) {
@@ -207,11 +203,6 @@ export const KerangkaKinerjaPage = () => {
       setIsEditKerangkaModalOpen(false);
       setSelectedKerangka(null);
     }
-  };
-
-  const handleDeleteKerangka = (kerangka: KerangkaKinerja) => {
-    setSelectedKerangka(kerangka);
-    setIsDeleteKerangkaModalOpen(true);
   };
 
   const handleConfirmDeleteKerangka = async () => {
@@ -277,15 +268,6 @@ export const KerangkaKinerjaPage = () => {
                 <Edit2 size={18} />
               </button>
             )}
-            {/* {can(MANAGE_TAHAPAN_ANGGARAN) && (
-              <button
-                onClick={() => handleCloneTahapan(row.original)}
-                className="text-green-600 hover:text-green-900 p-1 disabled:opacity-50"
-                title="Clone"
-              >
-                <Copy size={18} />
-              </button>
-            )} */}
             {can(DELETE_KERANGKA_KINERJA) && (
               <button
                 onClick={() => handleDeleteTahapan(row.original)}
@@ -386,13 +368,6 @@ export const KerangkaKinerjaPage = () => {
             >
               <Edit2 size={18} />
             </button>
-            {/* <button
-              onClick={() => handleDeleteKerangka(row.original)}
-              className="text-red-600 hover:text-red-900 p-1"
-              title="Delete"
-            >
-              <Trash2 size={18} />
-            </button> */}
           </div>
         );
       },
