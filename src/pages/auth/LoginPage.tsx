@@ -199,7 +199,7 @@ const LoginPage: React.FC = () => {
         </div>
 
         <p className="text-center text-blue-200 text-sm mt-6">
-          © 2024 Badan Pengelolaan Keuangan dan Aset Daerah Donggala
+          © 2026 Badan Pengelolaan Keuangan dan Aset Daerah Donggala
         </p>
       </div>
     </div>
