@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Copy } from 'lucide-react';
+import { Plus, Edit2, Trash2} from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import PermissionGate from '../../components/ui/PermissionGate';
@@ -525,44 +525,6 @@ export const KerangkaKinerjaPage = () => {
         message={`Apakah Anda yakin ingin menghapus tahapan "${selectedTahapan?.nama_tahapan}"?`}
         isLoading={deleteTahapan.isPending}
       />
-
-      {/* Clone Tahapan Modal */}
-      <Modal isOpen={isCloneTahapanModalOpen} onClose={() => setIsCloneTahapanModalOpen(false)} title="Clone Data Tahapan">
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Tahapan Sumber (dari mana data akan dicopy)
-            </label>
-            <select
-              value={cloneSourceTahapan?.id || ''}
-              onChange={(e) => {
-                const tahapan = tahapanList.find((t) => t.id === parseInt(e.target.value));
-                setCloneSourceTahapan(tahapan || null);
-              }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Pilih Tahapan Sumber</option>
-              {tahapanList
-                .filter((t) => t.id !== cloneTargetTahapan?.id)
-                .map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nama_tahapan}
-                  </option>
-                ))}
-            </select>
-          </div>
-          <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
-            Tahapan Tujuan: <strong>{cloneTargetTahapan?.nama_tahapan}</strong>
-          </div>
-          <button
-            onClick={handleConfirmClone}
-            disabled={!cloneSourceTahapan || cloneTahapan.isPending}
-            className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-medium py-2 px-4 rounded-md transition-colors"
-          >
-            {cloneTahapan.isPending ? 'Proses Clone...' : 'Clone Data'}
-          </button>
-        </div>
-      </Modal>
 
       {/* Create Kerangka Modal */}
       <Modal isOpen={isKerangkaModalOpen} onClose={() => setIsKerangkaModalOpen(false)} title="Buat Kerangka Kinerja" size="lg">
