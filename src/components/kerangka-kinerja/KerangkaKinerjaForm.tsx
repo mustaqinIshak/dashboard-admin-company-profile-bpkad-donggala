@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   KerangkaKinerja,
   Bidang,
@@ -12,20 +12,45 @@ import type {
   UpdateKerangkaKinerjaPayload,
 } from '../../types';
 
-const kerangkaKinerjaSchema = z.object({
-  tahun_anggaran: z.coerce.number().min(2000).max(2100),
-  bidang_id: z.coerce.number().min(1),
-  program_id: z.coerce.number().min(1),
-  kegiatan_id: z.coerce.number().optional(),
-  sub_kegiatan_id: z.coerce.number().optional(),
-  jenis_level: z.enum(['program', 'kegiatan', 'sub_kegiatan']),
-  indikator_id: z.coerce.number().optional(),
-  sifat_indikator: z.enum(['kumulatif', 'non_kumulatif']),
-  target_capaian: z.coerce.number().min(0, 'Target capaian harus >= 0'),
-  satuan: z.string().max(50, 'Satuan maksimal 50 karakter').nullable().optional(),
-  pagu_indikatif: z.coerce.number().min(0, 'Pagu indikatif harus >= 0'),
-  dasar_perubahan: z.string().nullable().optional(),
-});
+const toNullableId = (val: unknown): number | null => {
+  if (val === '' || val === null || val === undefined) return null;
+  const num = Number(val);
+  return Number.isNaN(num) || num <= 0 ? null : num;
+};
+
+const nullableIdSchema = z.preprocess(toNullableId, z.number().int().positive().nullable().optional());
+
+const kerangkaKinerjaSchema = z
+  .object({
+    tahun_anggaran: z.coerce.number().int().min(2000, 'Tahun anggaran minimal 2000').max(2100, 'Tahun anggaran maksimal 2100'),
+    bidang_id: z.coerce.number().int().min(1, 'Bidang wajib dipilih'),
+    program_id: z.coerce.number().int().min(1, 'Program wajib dipilih'),
+    kegiatan_id: nullableIdSchema,
+    sub_kegiatan_id: nullableIdSchema,
+    jenis_level: z.enum(['program', 'kegiatan', 'sub_kegiatan']),
+    indikator_id: nullableIdSchema,
+    sifat_indikator: z.enum(['kumulatif', 'non_kumulatif']),
+    target_capaian: z.coerce.number().min(0, 'Target capaian harus >= 0'),
+    satuan: z.string().max(50, 'Satuan maksimal 50 karakter').nullable().optional(),
+    pagu_indikatif: z.coerce.number().min(0, 'Pagu indikatif harus >= 0'),
+    dasar_perubahan: z.string().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.jenis_level === 'kegiatan' || data.jenis_level === 'sub_kegiatan') && !data.kegiatan_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['kegiatan_id'],
+        message: 'Kegiatan wajib dipilih',
+      });
+    }
+    if (data.jenis_level === 'sub_kegiatan' && !data.sub_kegiatan_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sub_kegiatan_id'],
+        message: 'Sub Kegiatan wajib dipilih',
+      });
+    }
+  });
 
 type KerangkaKinerjaFormData = z.infer<typeof kerangkaKinerjaSchema>;
 
@@ -71,7 +96,6 @@ export const KerangkaKinerjaForm = ({
 }: KerangkaKinerjaFormProps) => {
   const isEditMode = !!initialData;
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const isInitializingRef = useRef(false);
 
   const {
     register,
@@ -81,15 +105,15 @@ export const KerangkaKinerjaForm = ({
     setValue,
     reset,
   } = useForm<KerangkaKinerjaFormData>({
-    resolver: isEditMode ? undefined : (zodResolver(kerangkaKinerjaSchema) as any),
+    resolver: zodResolver(kerangkaKinerjaSchema) as any,
     defaultValues: {
       tahun_anggaran: initialData?.tahun_anggaran || new Date().getFullYear(),
-      bidang_id: initialData?.bidang_id,
-      program_id: initialData?.program_id,
-      kegiatan_id: initialData?.kegiatan_id,
-      sub_kegiatan_id: initialData?.sub_kegiatan_id,
+      bidang_id: initialData?.bidang_id ?? 0,
+      program_id: initialData?.program_id ?? 0,
+      kegiatan_id: initialData?.kegiatan_id ?? null,
+      sub_kegiatan_id: initialData?.sub_kegiatan_id ?? null,
       jenis_level: initialData?.jenis_level || 'program',
-      indikator_id: initialData?.indikator_id,
+      indikator_id: initialData?.indikator_id ?? null,
       sifat_indikator: initialData?.sifat_indikator || 'kumulatif',
       target_capaian: getInitialTarget(initialData),
       satuan: initialData?.satuan || '',
@@ -100,15 +124,14 @@ export const KerangkaKinerjaForm = ({
 
   useEffect(() => {
     if (initialData) {
-      isInitializingRef.current = true;
       reset({
         tahun_anggaran: initialData.tahun_anggaran,
         bidang_id: initialData.bidang_id,
         program_id: initialData.program_id,
-        kegiatan_id: initialData.kegiatan_id,
-        sub_kegiatan_id: initialData.sub_kegiatan_id,
+        kegiatan_id: initialData.kegiatan_id ?? null,
+        sub_kegiatan_id: initialData.sub_kegiatan_id ?? null,
         jenis_level: initialData.jenis_level,
-        indikator_id: initialData.indikator_id,
+        indikator_id: initialData.indikator_id ?? null,
         sifat_indikator: initialData.sifat_indikator || 'kumulatif',
         target_capaian: getInitialTarget(initialData),
         satuan: initialData.satuan || '',
@@ -119,9 +142,6 @@ export const KerangkaKinerjaForm = ({
       if (initialData.bidang_id && onBidangChange) onBidangChange(initialData.bidang_id);
       if (initialData.program_id && onProgramChange) onProgramChange(initialData.program_id);
       if (initialData.kegiatan_id && onKegiatanChange) onKegiatanChange(initialData.kegiatan_id);
-      setTimeout(() => {
-        isInitializingRef.current = false;
-      }, 0);
     }
   }, [initialData, reset]);
 
@@ -129,47 +149,34 @@ export const KerangkaKinerjaForm = ({
   const bidang_id = watch('bidang_id');
   const program_id = watch('program_id');
   const kegiatan_id = watch('kegiatan_id');
+  const sub_kegiatan_id = watch('sub_kegiatan_id');
+  const indikator_id = watch('indikator_id');
 
-  useEffect(() => {
-    if (isInitializingRef.current) return;
-    if (bidang_id && onBidangChange) {
-      onBidangChange(Number(bidang_id));
-      if (!isEditMode) {
-        setValue('program_id', 0);
-        setValue('kegiatan_id', 0);
-        setValue('sub_kegiatan_id', 0);
-      }
-    }
-  }, [bidang_id]);
-
-  useEffect(() => {
-    if (isInitializingRef.current) return;
-    if (program_id && onProgramChange) {
-      onProgramChange(Number(program_id));
-      if (!isEditMode) {
-        setValue('kegiatan_id', 0);
-        setValue('sub_kegiatan_id', 0);
-      }
-    }
-  }, [program_id]);
-
-  useEffect(() => {
-    if (isInitializingRef.current) return;
-    if (kegiatan_id && onKegiatanChange) {
-      onKegiatanChange(Number(kegiatan_id));
-      if (!isEditMode) {
-        setValue('sub_kegiatan_id', 0);
-      }
-    }
-  }, [kegiatan_id]);
+  const bidangRegister = register('bidang_id');
+  const programRegister = register('program_id');
+  const kegiatanRegister = register('kegiatan_id');
+  const jenisLevelRegister = register('jenis_level');
 
   const handleFormSubmit = async (data: KerangkaKinerjaFormData) => {
     setSubmitError(null);
     try {
+      const parsedTarget = Number(data.target_capaian);
+      const parsedPagu = Number(data.pagu_indikatif);
+      const normalizedKegiatanId =
+        data.jenis_level === 'program' ? null : toNullableId(data.kegiatan_id);
+      const normalizedSubKegiatanId =
+        data.jenis_level === 'sub_kegiatan' ? toNullableId(data.sub_kegiatan_id) : null;
+      const normalizedIndikatorId = toNullableId(data.indikator_id);
+
       if (isEditMode) {
-        const parsedTarget = Number(data.target_capaian);
-        const parsedPagu = Number(data.pagu_indikatif);
         const payload: UpdateKerangkaKinerjaPayload = {
+          tahun_anggaran: Number(data.tahun_anggaran),
+          bidang_id: Number(data.bidang_id),
+          program_id: Number(data.program_id),
+          kegiatan_id: normalizedKegiatanId,
+          sub_kegiatan_id: normalizedSubKegiatanId,
+          jenis_level: data.jenis_level,
+          indikator_id: normalizedIndikatorId,
           sifat_indikator: data.sifat_indikator,
           target_capaian: Number.isNaN(parsedTarget) ? 0 : parsedTarget,
           satuan: data.satuan && data.satuan.trim() !== '' ? data.satuan.trim() : null,
@@ -184,13 +191,17 @@ export const KerangkaKinerjaForm = ({
       }
 
       // Create mode: clean up fields not relevant to the selected level
-      const cleanedData = { ...data };
-      if (data.jenis_level === 'program') {
-        cleanedData.kegiatan_id = undefined;
-        cleanedData.sub_kegiatan_id = undefined;
-      } else if (data.jenis_level === 'kegiatan') {
-        cleanedData.sub_kegiatan_id = undefined;
-      }
+      const cleanedData = {
+        ...data,
+        tahun_anggaran: Number(data.tahun_anggaran),
+        bidang_id: Number(data.bidang_id),
+        program_id: Number(data.program_id),
+        kegiatan_id: normalizedKegiatanId ?? undefined,
+        sub_kegiatan_id: normalizedSubKegiatanId ?? undefined,
+        indikator_id: normalizedIndikatorId ?? undefined,
+        target_capaian: Number.isNaN(parsedTarget) ? 0 : parsedTarget,
+        pagu_indikatif: Number.isNaN(parsedPagu) ? 0 : parsedPagu,
+      };
       await onSubmit(cleanedData);
     } catch (error: any) {
       const responseData = error?.response?.data;
@@ -236,6 +247,9 @@ export const KerangkaKinerjaForm = ({
             type="number"
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           />
+          {errors.tahun_anggaran && (
+            <p className="mt-1 text-sm text-red-600">{errors.tahun_anggaran.message}</p>
+          )}
         </div>
 
         <div>
@@ -243,7 +257,18 @@ export const KerangkaKinerjaForm = ({
             Jenis Level <span className="text-red-500">*</span>
           </label>
           <select
-            {...register('jenis_level')}
+            {...jenisLevelRegister}
+            value={jenis_level}
+            onChange={(e) => {
+              jenisLevelRegister.onChange(e);
+              const nextLevel = e.target.value as KerangkaKinerjaFormData['jenis_level'];
+              if (nextLevel === 'program') {
+                setValue('kegiatan_id', null);
+                setValue('sub_kegiatan_id', null);
+              } else if (nextLevel === 'kegiatan') {
+                setValue('sub_kegiatan_id', null);
+              }
+            }}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="program">Program</option>
@@ -261,7 +286,16 @@ export const KerangkaKinerjaForm = ({
           Bidang <span className="text-red-500">*</span>
         </label>
         <select
-          {...register('bidang_id')}
+          {...bidangRegister}
+          value={bidang_id ? String(bidang_id) : ''}
+          onChange={(e) => {
+            bidangRegister.onChange(e);
+            const nextBidangId = Number(e.target.value);
+            onBidangChange?.(Number.isNaN(nextBidangId) ? 0 : nextBidangId);
+            setValue('program_id', 0);
+            setValue('kegiatan_id', null);
+            setValue('sub_kegiatan_id', null);
+          }}
           className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
         >
           <option value="">Pilih Bidang</option>
@@ -281,7 +315,15 @@ export const KerangkaKinerjaForm = ({
           Program <span className="text-red-500">*</span>
         </label>
         <select
-          {...register('program_id')}
+          {...programRegister}
+          value={program_id ? String(program_id) : ''}
+          onChange={(e) => {
+            programRegister.onChange(e);
+            const nextProgramId = Number(e.target.value);
+            onProgramChange?.(Number.isNaN(nextProgramId) ? 0 : nextProgramId);
+            setValue('kegiatan_id', null);
+            setValue('sub_kegiatan_id', null);
+          }}
           className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
         >
           <option value="">Pilih Program</option>
@@ -302,7 +344,14 @@ export const KerangkaKinerjaForm = ({
             Kegiatan <span className="text-red-500">*</span>
           </label>
           <select
-            {...register('kegiatan_id')}
+            {...kegiatanRegister}
+            value={kegiatan_id ? String(kegiatan_id) : ''}
+            onChange={(e) => {
+              kegiatanRegister.onChange(e);
+              const nextKegiatanId = Number(e.target.value);
+              onKegiatanChange?.(Number.isNaN(nextKegiatanId) ? 0 : nextKegiatanId);
+              setValue('sub_kegiatan_id', null);
+            }}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="">Pilih Kegiatan</option>
@@ -325,6 +374,7 @@ export const KerangkaKinerjaForm = ({
           </label>
           <select
             {...register('sub_kegiatan_id')}
+            value={sub_kegiatan_id ? String(sub_kegiatan_id) : ''}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="">Pilih Sub Kegiatan</option>
@@ -347,6 +397,7 @@ export const KerangkaKinerjaForm = ({
           </label>
           <select
             {...register('indikator_id')}
+            value={indikator_id ? String(indikator_id) : ''}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="">Pilih Indikator</option>
@@ -427,6 +478,11 @@ export const KerangkaKinerjaForm = ({
         </div>
         {errors.pagu_indikatif && (
           <p className="mt-1 text-sm text-red-600">{errors.pagu_indikatif.message}</p>
+        )}
+        {jenis_level !== 'sub_kegiatan' && (
+          <p className="mt-1.5 text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded px-2.5 py-1.5">
+            Catatan: Pagu indikatif pada level {jenis_level === 'program' ? 'Program' : 'Kegiatan'} dapat ter-overwrite otomatis apabila terdapat perubahan pada Sub Kegiatan di bawahnya.
+          </p>
         )}
       </div>
 

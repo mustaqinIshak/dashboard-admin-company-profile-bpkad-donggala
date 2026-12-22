@@ -434,6 +434,13 @@ export interface CreateKerangkaKinerjaPayload {
 }
 
 export interface UpdateKerangkaKinerjaPayload {
+  tahun_anggaran?: number;
+  bidang_id?: number;
+  program_id?: number;
+  kegiatan_id?: number | null;
+  sub_kegiatan_id?: number | null;
+  jenis_level?: 'program' | 'kegiatan' | 'sub_kegiatan';
+  indikator_id?: number | null;
   sifat_indikator?: 'kumulatif' | 'non_kumulatif';
   target_capaian?: number;
   satuan?: string | null;

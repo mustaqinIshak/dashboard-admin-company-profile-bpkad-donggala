@@ -217,8 +217,10 @@ export const useUpdateKerangkaKinerja = () => {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateKerangkaKinerjaPayload }) =>
       kerangkaKinerjaApi.update(id, data),
-    onSuccess: () => {
+    onSuccess: (_response, variables) => {
       queryClient.invalidateQueries({ queryKey: ['kerangka-kinerjas'] });
+      queryClient.invalidateQueries({ queryKey: ['kerangka-kinerja', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['riwayat-pagu-kinerja', variables.id] });
       toast.success('Kerangka Kinerja berhasil diupdate');
     },
     onError: (error: any) => {

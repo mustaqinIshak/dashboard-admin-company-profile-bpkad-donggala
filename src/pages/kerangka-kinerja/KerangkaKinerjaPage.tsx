@@ -35,8 +35,9 @@ export const KerangkaKinerjaPage = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
-  const [selectedProgramId, setSelectedProgramId] = useState<number | undefined>();
-  const [selectedKegiatanId, setSelectedKegiatanId] = useState<number | undefined>();
+  const [formBidangId, setFormBidangId] = useState<number | undefined>();
+  const [formProgramId, setFormProgramId] = useState<number | undefined>();
+  const [formKegiatanId, setFormKegiatanId] = useState<number | undefined>();
   
   // Permission-based access control
   const { can } = usePermission();
@@ -57,9 +58,9 @@ export const KerangkaKinerjaPage = () => {
   // API queries
   const { data: tahapansData, isLoading: isTahapanLoading } = useTahapanAnggarans(selectedYear, 1, 100);
   const { data: bidangsResponseData } = useKerangkaKinerjaBidangs();
-  const { data: programsData } = useKerangkaKinerjaPrograms(selectedBidangId);
-  const { data: kegiatansData } = useKerangkaKinerjaKegiatans(selectedProgramId);
-  const { data: subKegiatansData } = useKerangkaKinerjaSubkegiatans(selectedKegiatanId);
+  const { data: programsData } = useKerangkaKinerjaPrograms(formBidangId);
+  const { data: kegiatansData } = useKerangkaKinerjaKegiatans(formProgramId);
+  const { data: subKegiatansData } = useKerangkaKinerjaSubkegiatans(formKegiatanId);
   const { data: indikatorsList } = useIndikators(1, 1000);
   const { data: kerangkaData } = useKerangkaKinerjas(selectedYear, selectedBidangId, currentPage, 50);
   
@@ -104,7 +105,7 @@ export const KerangkaKinerjaPage = () => {
         id: k.value,
         kode: '',
         nama: k.label,
-        program_id: selectedProgramId,
+        program_id: formProgramId,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         deleted_at: null,
@@ -117,7 +118,7 @@ export const KerangkaKinerjaPage = () => {
         id: sk.value,
         kode: '',
         nama: sk.label,
-        kegiatan_id: selectedKegiatanId,
+        kegiatan_id: formKegiatanId,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         deleted_at: null,
@@ -169,6 +170,28 @@ export const KerangkaKinerjaPage = () => {
   };
 
   // Kerangka Handlers
+  const handleFormBidangChange = (bidangId: number) => {
+    setFormBidangId(bidangId > 0 ? bidangId : undefined);
+    setFormProgramId(undefined);
+    setFormKegiatanId(undefined);
+  };
+
+  const handleFormProgramChange = (programId: number) => {
+    setFormProgramId(programId > 0 ? programId : undefined);
+    setFormKegiatanId(undefined);
+  };
+
+  const handleFormKegiatanChange = (kegiatanId: number) => {
+    setFormKegiatanId(kegiatanId > 0 ? kegiatanId : undefined);
+  };
+
+  const handleOpenCreateKerangka = () => {
+    setFormBidangId(selectedBidangId);
+    setFormProgramId(undefined);
+    setFormKegiatanId(undefined);
+    setIsKerangkaModalOpen(true);
+  };
+
   const handleCreateKerangka = async (data: CreateKerangkaKinerjaPayload) => {
     await createKerangka.mutateAsync(data);
     setIsKerangkaModalOpen(false);
@@ -176,9 +199,9 @@ export const KerangkaKinerjaPage = () => {
 
   const handleEditKerangka = (kerangka: KerangkaKinerja) => {
     setSelectedKerangka(kerangka);
-    if (kerangka.bidang_id) setSelectedBidangId(kerangka.bidang_id);
-    if (kerangka.program_id) setSelectedProgramId(kerangka.program_id);
-    if (kerangka.kegiatan_id) setSelectedKegiatanId(kerangka.kegiatan_id);
+    setFormBidangId(kerangka.bidang_id || undefined);
+    setFormProgramId(kerangka.program_id || undefined);
+    setFormKegiatanId(kerangka.kegiatan_id || undefined);
     setIsEditKerangkaModalOpen(true);
   };
 
@@ -450,7 +473,7 @@ export const KerangkaKinerjaPage = () => {
           <h2 className="text-xl font-bold text-gray-900">Kerangka Kinerja</h2>
           <PermissionGate permission={CREATE_KERANGKA_KINERJA}>
             <button
-              onClick={() => setIsKerangkaModalOpen(true)}
+              onClick={handleOpenCreateKerangka}
               className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md flex items-center gap-2 transition-colors"
             >
               <Plus size={20} /> Buat Kerangka
@@ -521,9 +544,9 @@ export const KerangkaKinerjaPage = () => {
           kegiatans={kegiatanList}
           subKegiatans={subKegiatanList}
           indikators={indikatorList}
-          onBidangChange={setSelectedBidangId}
-          onProgramChange={setSelectedProgramId}
-          onKegiatanChange={setSelectedKegiatanId}
+          onBidangChange={handleFormBidangChange}
+          onProgramChange={handleFormProgramChange}
+          onKegiatanChange={handleFormKegiatanChange}
         />
       </Modal>
 
@@ -539,9 +562,9 @@ export const KerangkaKinerjaPage = () => {
             kegiatans={kegiatanList}
             subKegiatans={subKegiatanList}
             indikators={indikatorList}
-            onBidangChange={setSelectedBidangId}
-            onProgramChange={setSelectedProgramId}
-            onKegiatanChange={setSelectedKegiatanId}
+            onBidangChange={handleFormBidangChange}
+            onProgramChange={handleFormProgramChange}
+            onKegiatanChange={handleFormKegiatanChange}
           />
         )}
       </Modal>
