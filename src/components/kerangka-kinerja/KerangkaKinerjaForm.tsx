@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   KerangkaKinerja,
   Bidang,
@@ -56,13 +56,6 @@ const getInitialTarget = (data?: KerangkaKinerja): number => {
   return Number.isNaN(parsed) ? 0 : parsed;
 };
 
-const formatLevelLabel = (level: string): string => {
-  if (level === 'program') return 'Program';
-  if (level === 'kegiatan') return 'Kegiatan';
-  if (level === 'sub_kegiatan') return 'Sub Kegiatan';
-  return level;
-};
-
 export const KerangkaKinerjaForm = ({
   initialData,
   bidangs,
@@ -78,6 +71,7 @@ export const KerangkaKinerjaForm = ({
 }: KerangkaKinerjaFormProps) => {
   const isEditMode = !!initialData;
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const isInitializingRef = useRef(false);
 
   const {
     register,
@@ -106,6 +100,7 @@ export const KerangkaKinerjaForm = ({
 
   useEffect(() => {
     if (initialData) {
+      isInitializingRef.current = true;
       reset({
         tahun_anggaran: initialData.tahun_anggaran,
         bidang_id: initialData.bidang_id,
@@ -121,38 +116,52 @@ export const KerangkaKinerjaForm = ({
         dasar_perubahan: '',
       });
       setSubmitError(null);
+      if (initialData.bidang_id && onBidangChange) onBidangChange(initialData.bidang_id);
+      if (initialData.program_id && onProgramChange) onProgramChange(initialData.program_id);
+      if (initialData.kegiatan_id && onKegiatanChange) onKegiatanChange(initialData.kegiatan_id);
+      setTimeout(() => {
+        isInitializingRef.current = false;
+      }, 0);
     }
   }, [initialData, reset]);
 
-  const jenis_level = isEditMode ? initialData.jenis_level : watch('jenis_level');
-  const isSubKegiatan = jenis_level === 'sub_kegiatan';
+  const jenis_level = watch('jenis_level');
   const bidang_id = watch('bidang_id');
   const program_id = watch('program_id');
   const kegiatan_id = watch('kegiatan_id');
 
   useEffect(() => {
-    if (!isEditMode && bidang_id && onBidangChange) {
-      onBidangChange(bidang_id);
-      setValue('program_id', 0);
-      setValue('kegiatan_id', 0);
-      setValue('sub_kegiatan_id', 0);
+    if (isInitializingRef.current) return;
+    if (bidang_id && onBidangChange) {
+      onBidangChange(Number(bidang_id));
+      if (!isEditMode) {
+        setValue('program_id', 0);
+        setValue('kegiatan_id', 0);
+        setValue('sub_kegiatan_id', 0);
+      }
     }
-  }, [bidang_id, isEditMode]);
+  }, [bidang_id]);
 
   useEffect(() => {
-    if (!isEditMode && program_id && onProgramChange) {
-      onProgramChange(program_id);
-      setValue('kegiatan_id', 0);
-      setValue('sub_kegiatan_id', 0);
+    if (isInitializingRef.current) return;
+    if (program_id && onProgramChange) {
+      onProgramChange(Number(program_id));
+      if (!isEditMode) {
+        setValue('kegiatan_id', 0);
+        setValue('sub_kegiatan_id', 0);
+      }
     }
-  }, [program_id, isEditMode]);
+  }, [program_id]);
 
   useEffect(() => {
-    if (!isEditMode && kegiatan_id && onKegiatanChange) {
-      onKegiatanChange(kegiatan_id);
-      setValue('sub_kegiatan_id', 0);
+    if (isInitializingRef.current) return;
+    if (kegiatan_id && onKegiatanChange) {
+      onKegiatanChange(Number(kegiatan_id));
+      if (!isEditMode) {
+        setValue('sub_kegiatan_id', 0);
+      }
     }
-  }, [kegiatan_id, isEditMode]);
+  }, [kegiatan_id]);
 
   const handleFormSubmit = async (data: KerangkaKinerjaFormData) => {
     setSubmitError(null);
@@ -164,14 +173,12 @@ export const KerangkaKinerjaForm = ({
           sifat_indikator: data.sifat_indikator,
           target_capaian: Number.isNaN(parsedTarget) ? 0 : parsedTarget,
           satuan: data.satuan && data.satuan.trim() !== '' ? data.satuan.trim() : null,
-        };
-        if (isSubKegiatan) {
-          payload.pagu_indikatif = Number.isNaN(parsedPagu) ? 0 : parsedPagu;
-          payload.dasar_perubahan =
+          pagu_indikatif: Number.isNaN(parsedPagu) ? 0 : parsedPagu,
+          dasar_perubahan:
             data.dasar_perubahan && data.dasar_perubahan.trim() !== ''
               ? data.dasar_perubahan.trim()
-              : null;
-        }
+              : null,
+        };
         await onSubmit(payload);
         return;
       }
@@ -199,36 +206,6 @@ export const KerangkaKinerjaForm = ({
     }
   };
 
-  const bidangDisplay =
-    initialData?.bidang_nama ||
-    initialData?.bidang?.nama ||
-    bidangs.find((b) => b.id === initialData?.bidang_id)?.nama ||
-    '-';
-
-  const programDisplay =
-    initialData?.program_nama ||
-    initialData?.program?.nama ||
-    programs.find((p) => p.id === initialData?.program_id)?.nama ||
-    '-';
-
-  const kegiatanDisplay =
-    initialData?.kegiatan_nama ||
-    initialData?.kegiatan?.nama ||
-    kegiatans.find((k) => k.id === initialData?.kegiatan_id)?.nama ||
-    '-';
-
-  const subKegiatanDisplay =
-    initialData?.sub_kegiatan_nama ||
-    initialData?.sub_kegiatan?.nama ||
-    subKegiatans.find((sk) => sk.id === initialData?.sub_kegiatan_id)?.nama ||
-    '-';
-
-  const indikatorDisplay =
-    initialData?.indikator_nama ||
-    initialData?.indikator?.nama ||
-    indikators.find((i) => i.id === initialData?.indikator_id)?.nama ||
-    '-';
-
   return (
     <form
       onSubmit={handleSubmit(handleFormSubmit, (formErrors) => {
@@ -249,249 +226,153 @@ export const KerangkaKinerjaForm = ({
         </div>
       )}
 
-      {isEditMode ? (
-        <div className="space-y-3 p-4 bg-gray-50 border border-gray-200 rounded-md">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Tahun Anggaran
-              </label>
-              <input
-                type="text"
-                value={initialData.tahun_anggaran}
-                disabled
-                className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Jenis Level
-              </label>
-              <input
-                type="text"
-                value={formatLevelLabel(initialData.jenis_level)}
-                disabled
-                className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700"
-              />
-            </div>
-          </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Tahun Anggaran <span className="text-red-500">*</span>
+          </label>
+          <input
+            {...register('tahun_anggaran')}
+            type="number"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Bidang
-            </label>
-            <input
-              type="text"
-              value={bidangDisplay}
-              disabled
-              className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Program
-            </label>
-            <input
-              type="text"
-              value={programDisplay}
-              disabled
-              className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700"
-            />
-          </div>
-
-          {(jenis_level === 'kegiatan' || jenis_level === 'sub_kegiatan') && (
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Kegiatan
-              </label>
-              <input
-                type="text"
-                value={kegiatanDisplay}
-                disabled
-                className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700"
-              />
-            </div>
-          )}
-
-          {jenis_level === 'sub_kegiatan' && (
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Sub Kegiatan
-              </label>
-              <input
-                type="text"
-                value={subKegiatanDisplay}
-                disabled
-                className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700"
-              />
-            </div>
-          )}
-
-          {initialData.indikator_id && (
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Indikator
-              </label>
-              <input
-                type="text"
-                value={indikatorDisplay}
-                disabled
-                className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700"
-              />
-            </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Jenis Level <span className="text-red-500">*</span>
+          </label>
+          <select
+            {...register('jenis_level')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="program">Program</option>
+            <option value="kegiatan">Kegiatan</option>
+            <option value="sub_kegiatan">Sub Kegiatan</option>
+          </select>
+          {errors.jenis_level && (
+            <p className="mt-1 text-sm text-red-600">{errors.jenis_level.message}</p>
           )}
         </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Tahun Anggaran <span className="text-red-500">*</span>
-              </label>
-              <input
-                {...register('tahun_anggaran')}
-                type="number"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                disabled
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Jenis Level <span className="text-red-500">*</span>
-              </label>
-              <select
-                {...register('jenis_level')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="program">Program</option>
-                <option value="kegiatan">Kegiatan</option>
-                <option value="sub_kegiatan">Sub Kegiatan</option>
-              </select>
-              {errors.jenis_level && (
-                <p className="mt-1 text-sm text-red-600">{errors.jenis_level.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Bidang <span className="text-red-500">*</span>
-            </label>
-            <select
-              {...register('bidang_id')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="">Pilih Bidang</option>
-              {bidangs.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.nama}
-                </option>
-              ))}
-            </select>
-            {errors.bidang_id && (
-              <p className="mt-1 text-sm text-red-600">{errors.bidang_id.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Program <span className="text-red-500">*</span>
-            </label>
-            <select
-              {...register('program_id')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="">Pilih Program</option>
-              {programs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nama}
-                </option>
-              ))}
-            </select>
-            {errors.program_id && (
-              <p className="mt-1 text-sm text-red-600">{errors.program_id.message}</p>
-            )}
-          </div>
-
-          {(jenis_level === 'kegiatan' || jenis_level === 'sub_kegiatan') && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Kegiatan <span className="text-red-500">*</span>
-              </label>
-              <select
-                {...register('kegiatan_id')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">Pilih Kegiatan</option>
-                {kegiatans.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama}
-                  </option>
-                ))}
-              </select>
-              {errors.kegiatan_id && (
-                <p className="mt-1 text-sm text-red-600">{errors.kegiatan_id.message}</p>
-              )}
-            </div>
-          )}
-
-          {jenis_level === 'sub_kegiatan' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Sub Kegiatan <span className="text-red-500">*</span>
-              </label>
-              <select
-                {...register('sub_kegiatan_id')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">Pilih Sub Kegiatan</option>
-                {subKegiatans.map((sk) => (
-                  <option key={sk.id} value={sk.id}>
-                    {sk.nama}
-                  </option>
-                ))}
-              </select>
-              {errors.sub_kegiatan_id && (
-                <p className="mt-1 text-sm text-red-600">{errors.sub_kegiatan_id.message}</p>
-              )}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Indikator
-            </label>
-            <select
-              {...register('indikator_id')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="">Pilih Indikator</option>
-              {indikators.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-        </>
-      )}
+      </div>
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
-          Sifat Indikator <span className="text-red-500">*</span>
+          Bidang <span className="text-red-500">*</span>
         </label>
         <select
-          {...register('sifat_indikator')}
+          {...register('bidang_id')}
           className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
         >
-          <option value="kumulatif">Kumulatif</option>
-          <option value="non_kumulatif">Non-Kumulatif</option>
+          <option value="">Pilih Bidang</option>
+          {bidangs.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.nama}
+            </option>
+          ))}
         </select>
-        {errors.sifat_indikator && (
-          <p className="mt-1 text-sm text-red-600">{errors.sifat_indikator.message}</p>
+        {errors.bidang_id && (
+          <p className="mt-1 text-sm text-red-600">{errors.bidang_id.message}</p>
         )}
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Program <span className="text-red-500">*</span>
+        </label>
+        <select
+          {...register('program_id')}
+          className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+        >
+          <option value="">Pilih Program</option>
+          {programs.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nama}
+            </option>
+          ))}
+        </select>
+        {errors.program_id && (
+          <p className="mt-1 text-sm text-red-600">{errors.program_id.message}</p>
+        )}
+      </div>
+
+      {(jenis_level === 'kegiatan' || jenis_level === 'sub_kegiatan') && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Kegiatan <span className="text-red-500">*</span>
+          </label>
+          <select
+            {...register('kegiatan_id')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="">Pilih Kegiatan</option>
+            {kegiatans.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.nama}
+              </option>
+            ))}
+          </select>
+          {errors.kegiatan_id && (
+            <p className="mt-1 text-sm text-red-600">{errors.kegiatan_id.message}</p>
+          )}
+        </div>
+      )}
+
+      {jenis_level === 'sub_kegiatan' && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Sub Kegiatan <span className="text-red-500">*</span>
+          </label>
+          <select
+            {...register('sub_kegiatan_id')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="">Pilih Sub Kegiatan</option>
+            {subKegiatans.map((sk) => (
+              <option key={sk.id} value={sk.id}>
+                {sk.nama}
+              </option>
+            ))}
+          </select>
+          {errors.sub_kegiatan_id && (
+            <p className="mt-1 text-sm text-red-600">{errors.sub_kegiatan_id.message}</p>
+          )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Indikator
+          </label>
+          <select
+            {...register('indikator_id')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="">Pilih Indikator</option>
+            {indikators.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.nama}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Sifat Indikator <span className="text-red-500">*</span>
+          </label>
+          <select
+            {...register('sifat_indikator')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="kumulatif">Kumulatif</option>
+            <option value="non_kumulatif">Non-Kumulatif</option>
+          </select>
+          {errors.sifat_indikator && (
+            <p className="mt-1 text-sm text-red-600">{errors.sifat_indikator.message}</p>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -529,52 +410,38 @@ export const KerangkaKinerjaForm = ({
         </div>
       </div>
 
-      {isEditMode && !isSubKegiatan ? (
-        <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
-          <p className="text-xs font-medium text-blue-900 mb-1">Pagu Indikatif (Otomatis)</p>
-          <p className="text-sm font-semibold text-blue-950">
-            Rp {getInitialPagu(initialData).toLocaleString('id-ID')}
-          </p>
-          <p className="text-xs text-blue-700 mt-1">
-            Pagu pada level {formatLevelLabel(jenis_level)} dihitung otomatis dari total Sub Kegiatan di bawahnya.
-          </p>
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Pagu Indikatif <span className="text-red-500">*</span>
+        </label>
+        <div className="relative">
+          <span className="absolute left-3 top-2 text-gray-500">Rp</span>
+          <input
+            {...register('pagu_indikatif')}
+            type="number"
+            step="1"
+            min="0"
+            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            placeholder="0"
+          />
         </div>
-      ) : (
-        <>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Pagu Indikatif <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-2 text-gray-500">Rp</span>
-              <input
-                {...register('pagu_indikatif')}
-                type="number"
-                step="1"
-                min="0"
-                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="0"
-              />
-            </div>
-            {errors.pagu_indikatif && (
-              <p className="mt-1 text-sm text-red-600">{errors.pagu_indikatif.message}</p>
-            )}
-          </div>
+        {errors.pagu_indikatif && (
+          <p className="mt-1 text-sm text-red-600">{errors.pagu_indikatif.message}</p>
+        )}
+      </div>
 
-          {isEditMode && isSubKegiatan && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Dasar Perubahan
-              </label>
-              <textarea
-                {...register('dasar_perubahan')}
-                rows={2}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Alasan perubahan pagu/target (opsional)"
-              />
-            </div>
-          )}
-        </>
+      {isEditMode && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Dasar Perubahan
+          </label>
+          <textarea
+            {...register('dasar_perubahan')}
+            rows={2}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Alasan perubahan pagu/target (opsional)"
+          />
+        </div>
       )}
 
       <button

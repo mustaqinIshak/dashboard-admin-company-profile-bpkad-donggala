@@ -176,6 +176,9 @@ export const KerangkaKinerjaPage = () => {
 
   const handleEditKerangka = (kerangka: KerangkaKinerja) => {
     setSelectedKerangka(kerangka);
+    if (kerangka.bidang_id) setSelectedBidangId(kerangka.bidang_id);
+    if (kerangka.program_id) setSelectedProgramId(kerangka.program_id);
+    if (kerangka.kegiatan_id) setSelectedKegiatanId(kerangka.kegiatan_id);
     setIsEditKerangkaModalOpen(true);
   };
 
