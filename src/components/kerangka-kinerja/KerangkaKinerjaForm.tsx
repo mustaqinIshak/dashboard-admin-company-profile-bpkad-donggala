@@ -27,14 +27,6 @@ const kerangkaKinerjaSchema = z.object({
   dasar_perubahan: z.string().nullable().optional(),
 });
 
-const editKerangkaKinerjaSchema = z.object({
-  sifat_indikator: z.enum(['kumulatif', 'non_kumulatif']),
-  target_capaian: z.coerce.number().min(0, 'Target capaian harus >= 0'),
-  satuan: z.string().max(50, 'Satuan maksimal 50 karakter').nullable().optional(),
-  pagu_indikatif: z.coerce.number().min(0, 'Pagu indikatif harus >= 0').optional(),
-  dasar_perubahan: z.string().nullable().optional(),
-});
-
 type KerangkaKinerjaFormData = z.infer<typeof kerangkaKinerjaSchema>;
 
 interface KerangkaKinerjaFormProps {
@@ -95,7 +87,7 @@ export const KerangkaKinerjaForm = ({
     setValue,
     reset,
   } = useForm<KerangkaKinerjaFormData>({
-    resolver: zodResolver(isEditMode ? editKerangkaKinerjaSchema : kerangkaKinerjaSchema) as any,
+    resolver: isEditMode ? undefined : (zodResolver(kerangkaKinerjaSchema) as any),
     defaultValues: {
       tahun_anggaran: initialData?.tahun_anggaran || new Date().getFullYear(),
       bidang_id: initialData?.bidang_id,
@@ -166,13 +158,15 @@ export const KerangkaKinerjaForm = ({
     setSubmitError(null);
     try {
       if (isEditMode) {
+        const parsedTarget = Number(data.target_capaian);
+        const parsedPagu = Number(data.pagu_indikatif);
         const payload: UpdateKerangkaKinerjaPayload = {
           sifat_indikator: data.sifat_indikator,
-          target_capaian: Number(data.target_capaian),
+          target_capaian: Number.isNaN(parsedTarget) ? 0 : parsedTarget,
           satuan: data.satuan && data.satuan.trim() !== '' ? data.satuan.trim() : null,
         };
         if (isSubKegiatan) {
-          payload.pagu_indikatif = Number(data.pagu_indikatif);
+          payload.pagu_indikatif = Number.isNaN(parsedPagu) ? 0 : parsedPagu;
           payload.dasar_perubahan =
             data.dasar_perubahan && data.dasar_perubahan.trim() !== ''
               ? data.dasar_perubahan.trim()
