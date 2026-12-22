@@ -406,6 +406,8 @@ export interface KerangkaKinerja {
   sub_kegiatan_nama?: string;
   program_nama?: string;
   kegiatan_nama?: string;
+  bidang_nama?: string;
+  indikator_nama?: string;
   bidang?: Bidang;
   program?: Program;
   kegiatan?: Kegiatan;
@@ -432,17 +434,11 @@ export interface CreateKerangkaKinerjaPayload {
 }
 
 export interface UpdateKerangkaKinerjaPayload {
-  tahun_anggaran?: number;
-  bidang_id?: number;
-  program_id?: number;
-  kegiatan_id?: number;
-  sub_kegiatan_id?: number;
-  jenis_level?: 'program' | 'kegiatan' | 'sub_kegiatan';
-  indikator_id?: number;
   sifat_indikator?: 'kumulatif' | 'non_kumulatif';
   target_capaian?: number;
-  satuan?: string;
+  satuan?: string | null;
   pagu_indikatif?: number;
+  dasar_perubahan?: string | null;
 }
 
 export interface CreateTahapanAnggaranPayload {

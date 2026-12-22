@@ -29,7 +29,7 @@ import {
   DELETE_KERANGKA_KINERJA,
 } from '../../lib/permissions';
 import type { ColumnDef } from '@tanstack/react-table';
-import type { TahapanAnggaran, KerangkaKinerja, CreateTahapanAnggaranPayload, CreateKerangkaKinerjaPayload } from '../../types';
+import type { TahapanAnggaran, KerangkaKinerja, CreateTahapanAnggaranPayload, CreateKerangkaKinerjaPayload, UpdateKerangkaKinerjaPayload } from '../../types';
 
 export const KerangkaKinerjaPage = () => {
   const currentYear = new Date().getFullYear();
@@ -179,7 +179,7 @@ export const KerangkaKinerjaPage = () => {
     setIsEditKerangkaModalOpen(true);
   };
 
-  const handleUpdateKerangka = async (data: CreateKerangkaKinerjaPayload) => {
+  const handleUpdateKerangka = async (data: UpdateKerangkaKinerjaPayload) => {
     if (selectedKerangka) {
       await updateKerangka.mutateAsync({ id: selectedKerangka.id, data });
       setIsEditKerangkaModalOpen(false);
