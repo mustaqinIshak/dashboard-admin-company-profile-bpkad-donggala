@@ -22,9 +22,17 @@ const kerangkaKinerjaSchema = z.object({
   indikator_id: z.coerce.number().optional(),
   sifat_indikator: z.enum(['kumulatif', 'non_kumulatif']),
   target_capaian: z.coerce.number().min(0, 'Target capaian harus >= 0'),
-  satuan: z.string().max(50, 'Satuan maksimal 50 karakter').optional(),
+  satuan: z.string().max(50, 'Satuan maksimal 50 karakter').nullable().optional(),
   pagu_indikatif: z.coerce.number().min(0, 'Pagu indikatif harus >= 0'),
-  dasar_perubahan: z.string().optional(),
+  dasar_perubahan: z.string().nullable().optional(),
+});
+
+const editKerangkaKinerjaSchema = z.object({
+  sifat_indikator: z.enum(['kumulatif', 'non_kumulatif']),
+  target_capaian: z.coerce.number().min(0, 'Target capaian harus >= 0'),
+  satuan: z.string().max(50, 'Satuan maksimal 50 karakter').nullable().optional(),
+  pagu_indikatif: z.coerce.number().min(0, 'Pagu indikatif harus >= 0').optional(),
+  dasar_perubahan: z.string().nullable().optional(),
 });
 
 type KerangkaKinerjaFormData = z.infer<typeof kerangkaKinerjaSchema>;
@@ -87,7 +95,7 @@ export const KerangkaKinerjaForm = ({
     setValue,
     reset,
   } = useForm<KerangkaKinerjaFormData>({
-    resolver: zodResolver(kerangkaKinerjaSchema) as any,
+    resolver: zodResolver(isEditMode ? editKerangkaKinerjaSchema : kerangkaKinerjaSchema) as any,
     defaultValues: {
       tahun_anggaran: initialData?.tahun_anggaran || new Date().getFullYear(),
       bidang_id: initialData?.bidang_id,
@@ -228,7 +236,19 @@ export const KerangkaKinerjaForm = ({
     '-';
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+    <form
+      onSubmit={handleSubmit(handleFormSubmit, (formErrors) => {
+        const messages = Object.values(formErrors)
+          .map((err: any) => err?.message)
+          .filter(Boolean);
+        setSubmitError(
+          messages.length > 0
+            ? messages.join(' ')
+            : 'Periksa kembali input form yang belum valid.'
+        );
+      })}
+      className="space-y-4"
+    >
       {submitError && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
           {submitError}
