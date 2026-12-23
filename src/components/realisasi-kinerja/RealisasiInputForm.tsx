@@ -3,9 +3,6 @@ import { Check, AlertTriangle, X } from 'lucide-react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import { SelectSearchComponent } from '../ui/SelectSearchComponent';
-import { useAvailableTriwulanByTahapan } from '../../hooks/useTahapanAnggaran';
-import { usePermission } from '../../hooks/usePermission';
-import { VIEW_TAHAPAN_ANGGARAN, MANAGE_TAHAPAN_ANGGARAN } from '../../lib/permissions';
 import type { RealisasiKinerja, KerangkaKinerja, CreateRealisasiKinerjaPayload } from '../../types';
 
 interface RealisasiInputFormProps {
@@ -21,6 +18,8 @@ interface RealisasiInputFormProps {
 }
 
 type TriwulanType = 1 | 2 | 3 | 4;
+
+const ALL_TRIWULAN: TriwulanType[] = [1, 2, 3, 4];
 
 const TRIWULAN_MONTHS: Record<TriwulanType, { start: number; end: number; label: string }> = {
   1: { start: 1, end: 3, label: 'TW1 (Jan-Mar)' },
@@ -38,22 +37,11 @@ export const RealisasiInputForm = ({
   editMode = false,
   userBidangId,
   isSuperAdmin = false,
-  tahun = new Date().getFullYear(),
 }: RealisasiInputFormProps) => {
   const [selectedKerangkaId, setSelectedKerangkaId] = useState<number | undefined>();
   const [activeTriwulan, setActiveTriwulan] = useState<TriwulanType>(1);
-  
-  const { canAny } = usePermission();
-  const canViewTahapan = canAny([VIEW_TAHAPAN_ANGGARAN, MANAGE_TAHAPAN_ANGGARAN]);
-  
-  // Get available triwulan from tahapan_anggaran only if user has permission
-  const { availableTriwulan } = useAvailableTriwulanByTahapan(tahun, canViewTahapan);
-
-  useEffect(() => {
-    if (!editMode && !availableTriwulan.includes(activeTriwulan)) {
-      setActiveTriwulan(availableTriwulan[0]);
-    }
-  }, [editMode, availableTriwulan, activeTriwulan]);
+  // Tampilkan semua TW agar bidang yang ketinggalan input TW sebelumnya tetap bisa mengisi
+  const availableTriwulan = ALL_TRIWULAN;
   
   // Filter kerangka based on user's bidang if not super_admin
   // AND only show sub_kegiatan level
