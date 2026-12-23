@@ -5,7 +5,7 @@ import Input from '../ui/Input';
 import { SelectSearchComponent } from '../ui/SelectSearchComponent';
 import { useAvailableTriwulanByTahapan } from '../../hooks/useTahapanAnggaran';
 import { usePermission } from '../../hooks/usePermission';
-import { MANAGE_TAHAPAN_ANGGARAN } from '../../lib/permissions';
+import { VIEW_TAHAPAN_ANGGARAN, MANAGE_TAHAPAN_ANGGARAN } from '../../lib/permissions';
 import type { RealisasiKinerja, KerangkaKinerja, CreateRealisasiKinerjaPayload } from '../../types';
 
 interface RealisasiInputFormProps {
@@ -43,11 +43,17 @@ export const RealisasiInputForm = ({
   const [selectedKerangkaId, setSelectedKerangkaId] = useState<number | undefined>();
   const [activeTriwulan, setActiveTriwulan] = useState<TriwulanType>(1);
   
-  const { can } = usePermission();
-  const hasManageTahapan = can(MANAGE_TAHAPAN_ANGGARAN);
+  const { canAny } = usePermission();
+  const canViewTahapan = canAny([VIEW_TAHAPAN_ANGGARAN, MANAGE_TAHAPAN_ANGGARAN]);
   
   // Get available triwulan from tahapan_anggaran only if user has permission
-  const { availableTriwulan } = useAvailableTriwulanByTahapan(tahun, hasManageTahapan);
+  const { availableTriwulan } = useAvailableTriwulanByTahapan(tahun, canViewTahapan);
+
+  useEffect(() => {
+    if (!editMode && !availableTriwulan.includes(activeTriwulan)) {
+      setActiveTriwulan(availableTriwulan[0]);
+    }
+  }, [editMode, availableTriwulan, activeTriwulan]);
   
   // Filter kerangka based on user's bidang if not super_admin
   // AND only show sub_kegiatan level

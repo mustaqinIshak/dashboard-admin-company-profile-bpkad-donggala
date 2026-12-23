@@ -13,8 +13,9 @@ export const useTahapanAnggaranList = (tahun: number, page = 1, perPage = 100, e
     queryKey: ['tahapan-anggaran', tahun, page, perPage],
     queryFn: () =>
       tahapanAnggaranApi.getAll(tahun, page, perPage).then((res) => {
-        // The API already filters by tahun, extract data from pagination response
-        return res.data.data || [];
+        const payload = res.data?.data;
+        if (Array.isArray(payload)) return payload;
+        return payload?.data || [];
       }),
     enabled,
   });
@@ -43,7 +44,7 @@ export const useAvailableTriwulanByTahapan = (tahun: number, enabled = true) => 
   const { data: activeTahapan, isLoading } = useActiveTahapanAnggaran(tahun, enabled);
 
   const getAvailableTriwulan = (): (1 | 2 | 3 | 4)[] => {
-    if (!activeTahapan) return [1]; // Default to TW1 if no active tahapan
+    if (!enabled || !activeTahapan) return [1, 2, 3, 4];
 
     // Get available triwulan from berlaku_mulai_triwulan
     // If berlaku_mulai_triwulan is 1, then TW1 is available
@@ -53,7 +54,7 @@ export const useAvailableTriwulanByTahapan = (tahun: number, enabled = true) => 
     for (let tw = startTw; tw <= 4; tw++) {
       available.push(tw as 1 | 2 | 3 | 4);
     }
-    return available.length > 0 ? available : [1];
+    return available.length > 0 ? available : [1, 2, 3, 4];
   };
 
   return {
