@@ -359,10 +359,16 @@ export const realisasiKinerjaApi = {
     api.get('/realisasi-kinerja', {
       params: { kerangka_kinerja_id: kerangkaKinerjaId, page, per_page: perPage },
     }),
-  getByMyBidang: (tahunAnggaran?: number, page = 1, perPage = 10) =>
+  getByMyBidang: (
+    tahunAnggaran?: number,
+    page = 1,
+    perPage = 10,
+    bidangId?: number
+  ) =>
     api.get<RealisasiKinerjaListResponse>('/realisasi-kinerja/my-bidang', {
       params: {
         ...(tahunAnggaran && { tahun_anggaran: tahunAnggaran }),
+        ...(bidangId && { bidang_id: bidangId }),
         page,
         per_page: perPage,
       },

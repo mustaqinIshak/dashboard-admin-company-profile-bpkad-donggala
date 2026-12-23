@@ -24,23 +24,37 @@ export const useRealisasiMyBidang = (
   tahun?: number,
   page = 1,
   perPage = 10,
-  enabled = true
+  enabled = true,
+  bidangId?: number
 ) => {
   return useQuery({
-    queryKey: ['realisasiKinerjaMyBidang', tahun, page, perPage],
+    // bidangId hanya dikirim untuk super_admin; non super_admin selalu memakai bidang utama
+    queryKey: ['realisasiKinerjaMyBidang', tahun, page, perPage, bidangId],
     queryFn: () =>
       realisasiKinerjaApi
-        .getByMyBidang(tahun, page, perPage)
+        .getByMyBidang(tahun, page, perPage, bidangId)
         .then((res) => res.data),
-    select: (data: RealisasiKinerjaListResponse) => ({
-      items: data?.data || [],
-      pagination: data?.pagination || {
-        current_page: page,
-        per_page: perPage,
-        total: 0,
-        last_page: 1,
-      },
-    }),
+    // Response body API: { success, data: RealisasiKinerja[], pagination: {...} }
+    select: (data: RealisasiKinerjaListResponse) => {
+      const items = Array.isArray(data?.data) ? data.data : [];
+      const rawPagination = data?.pagination;
+      const total = Number(rawPagination?.total ?? items.length);
+      const resolvedPerPage = Number(rawPagination?.per_page ?? perPage) || perPage;
+      const lastPage = Number(
+        rawPagination?.last_page ??
+          Math.max(1, Math.ceil(total / Math.max(1, resolvedPerPage)))
+      );
+
+      return {
+        items,
+        pagination: {
+          current_page: Number(rawPagination?.current_page ?? page),
+          per_page: resolvedPerPage,
+          total,
+          last_page: Math.max(1, lastPage),
+        },
+      };
+    },
     enabled,
   });
 };

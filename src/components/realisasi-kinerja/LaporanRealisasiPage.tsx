@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { Download, Printer, Loader2, AlertCircle } from 'lucide-react';
 import Button from '../ui/Button';
-import { SelectSearchComponent } from '../ui/SelectSearchComponent';
 import { DataTable } from '../ui/DataTable';
 import Pagination from '../ui/Pagination';
 import { LaporanDetailModal } from './LaporanDetailModal';
+import { PilihBidangSelect } from './PilihBidangSelect';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { LaporanRealisasiItem, LaporanRealisasiSummary, Bidang } from '../../types';
 
 interface LaporanRealisasiPageProps {
   tahun: number;
   bidangList: Bidang[];
+  selectedBidangId?: number;
   laporanData: LaporanRealisasiItem[];
   summary?: LaporanRealisasiSummary;
   pagination?: {
     current_page?: number;
     total?: number;
     per_page?: number;
+    last_page?: number;
   };
   isLoading?: boolean;
   onBidangChange?: (bidangId?: number) => void;
@@ -47,6 +49,7 @@ const formatNumber = (value: string | number, decimals = 2): string => {
 export const LaporanRealisasiPage = ({
   tahun,
   bidangList = [],
+  selectedBidangId,
   laporanData = [],
   summary,
   pagination = {},
@@ -57,23 +60,23 @@ export const LaporanRealisasiPage = ({
   onPageChange,
   isSuperAdmin = false,
 }: LaporanRealisasiPageProps) => {
-  const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
   const [selectedTahun, setSelectedTahun] = useState(tahun);
   const [isExporting, setIsExporting] = useState(false);
-  const [currentPage, setCurrentPage] = useState(pagination.current_page || 1);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedLaporan, setSelectedLaporan] = useState<LaporanRealisasiItem | null>(null);
 
+  const currentPageNum = pagination.current_page || 1;
+  const lastPageNum =
+    pagination.last_page ||
+    Math.max(1, Math.ceil((pagination.total || 0) / (pagination.per_page || 50)));
+
   const handleBidangChange = (value?: number) => {
-    setSelectedBidangId(value);
-    setCurrentPage(1);
     onBidangChange?.(value);
   };
 
   const handleTahunChange = (value: string) => {
     const year = parseInt(value, 10);
     setSelectedTahun(year);
-    setCurrentPage(1);
     onTahunChange?.(year);
   };
 
@@ -91,7 +94,6 @@ export const LaporanRealisasiPage = ({
   };
 
   const handlePageChange = (newPage: number) => {
-    setCurrentPage(newPage);
     onPageChange?.(newPage);
   };
 
@@ -289,11 +291,6 @@ export const LaporanRealisasiPage = ({
     },
   ];
 
-  const bidangOptions = bidangList.map((b) => ({
-    id: b.id,
-    label: b.nama,
-  }));
-
   const tahunOptions = Array.from({ length: 5 }, (_, i) => {
     const year = new Date().getFullYear() - i;
     return { id: year.toString(), label: year.toString() };
@@ -328,16 +325,12 @@ export const LaporanRealisasiPage = ({
 
         {isSuperAdmin && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Pilih Bidang (Opsional)
-            </label>
-            <SelectSearchComponent
-              options={bidangOptions}
+            <PilihBidangSelect
+              bidangList={bidangList}
               value={selectedBidangId}
-              onChange={(value) => handleBidangChange(value as number)}
+              onChange={handleBidangChange}
+              label="Pilih Bidang (Opsional)"
               placeholder="Semua Bidang"
-              searchPlaceholder="Cari bidang..."
-              isClearable
             />
           </div>
         )}
@@ -434,12 +427,20 @@ export const LaporanRealisasiPage = ({
           </div>
 
           {/* Pagination */}
-          {pagination.total && pagination.total > (pagination.per_page || 50) && (
-            <Pagination
-              currentPage={currentPage}
-              lastPage={Math.ceil((pagination.total || 0) / (pagination.per_page || 50))}
-              onPageChange={handlePageChange}
-            />
+          {pagination.total && pagination.total > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p className="text-sm text-gray-600">
+                Menampilkan halaman {currentPageNum} dari {lastPageNum} ({pagination.total}{' '}
+                data)
+              </p>
+              {lastPageNum > 1 && (
+                <Pagination
+                  currentPage={currentPageNum}
+                  lastPage={lastPageNum}
+                  onPageChange={handlePageChange}
+                />
+              )}
+            </div>
           )}
         </>
       )}

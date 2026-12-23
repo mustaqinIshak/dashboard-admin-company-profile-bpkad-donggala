@@ -11,6 +11,7 @@ import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal
 import RealisasiInputForm from '../../components/realisasi-kinerja/RealisasiInputForm';
 import LaporanRealisasiPage from '../../components/realisasi-kinerja/LaporanRealisasiPage';
 import { RealisasiDetailModal } from '../../components/realisasi-kinerja/RealisasiDetailModal';
+import { PilihBidangSelect } from '../../components/realisasi-kinerja/PilihBidangSelect';
 import {
   useKerangkaKinerjaList,
   useLaporanRealisasiTahunan,
@@ -76,6 +77,7 @@ export const RealisasiKinerjaPage = () => {
   const [tahun, setTahun] = useState(currentYear);
   const [selectedBidangId, setSelectedBidangId] = useState<number | undefined>();
   const [inputPage, setInputPage] = useState(1);
+  const [inputPerPage, setInputPerPage] = useState(10);
   const [laporanPage, setLaporanPage] = useState(1);
   const [isInputModalOpen, setIsInputModalOpen] = useState(false);
   const [detailModal, setDetailModal] = useState<{
@@ -85,25 +87,29 @@ export const RealisasiKinerjaPage = () => {
   const [deleteTarget, setDeleteTarget] = useState<RealisasiKinerja | null>(null);
   const [activeTab, setActiveTab] = useState<'input' | 'laporan'>('input');
   const [bidangList, setBidangList] = useState<Bidang[]>([]);
+  const [isBidangListLoading, setIsBidangListLoading] = useState(false);
 
   // Get user's primary bidang
   const userBidangResult = useUserPrimaryBidang(user?.id || 0);
   const userPrimaryBidang = userBidangResult?.data;
   const isLoadingUserBidang = userBidangResult?.isLoading;
 
-  // Bidang untuk kerangka/input form: fallback ke bidang utama pengguna
-  const effectiveBidangId = selectedBidangId ?? userPrimaryBidang?.id;
-  // Bidang untuk laporan: super_admin boleh melihat semua bidang (undefined)
-  const laporanBidangId = isSuperAdmin ? selectedBidangId : effectiveBidangId;
+  // Bidang aktif:
+  // - super_admin: mengikuti bidang yang dipilih (undefined = semua bidang)
+  // - role lain: selalu bidang utama pengguna
+  const effectiveBidangId = isSuperAdmin ? selectedBidangId : userPrimaryBidang?.id;
 
   // Fetch bidang list (all users can see bidang list for filtering)
   useEffect(() => {
     const fetchBidang = async () => {
+      setIsBidangListLoading(true);
       try {
         const response = await bidangApi.getAll(1, 100);
         setBidangList(response.data.data?.data || []);
       } catch (error) {
         console.error('Error fetching bidang:', error);
+      } finally {
+        setIsBidangListLoading(false);
       }
     };
     fetchBidang();
@@ -113,18 +119,28 @@ export const RealisasiKinerjaPage = () => {
   const { data: kerangkaResponse } = useKerangkaKinerjaList(tahun, effectiveBidangId);
   const kerangkaList = kerangkaResponse || [];
   // Only fetch laporan if user has permission to view it
-  const { data: laporanData } = useLaporanRealisasiTahunan(
+  const {
+    data: laporanData,
+    isLoading: isLaporanLoading,
+  } = useLaporanRealisasiTahunan(
     tahun,
-    laporanBidangId,
+    effectiveBidangId,
     laporanPage,
     50,
     hasLaporanPermission
   );
+  const canFetchRealisasi = canViewRealisasi && (isSuperAdmin || !!userPrimaryBidang);
   const {
     data: realisasiData,
     isLoading: isRealisasiLoading,
     isError: isRealisasiError,
-  } = useRealisasiMyBidang(tahun, inputPage, 10, canViewRealisasi && !!userPrimaryBidang);
+  } = useRealisasiMyBidang(
+    tahun,
+    inputPage,
+    inputPerPage,
+    canFetchRealisasi,
+    isSuperAdmin ? selectedBidangId : undefined
+  );
   const realisasiList = realisasiData?.items || [];
   const realisasiPagination = realisasiData?.pagination;
   const createRealisasi = useCreateRealisasi();
@@ -180,6 +196,12 @@ export const RealisasiKinerjaPage = () => {
       console.error('Export failed:', error);
       throw error;
     }
+  };
+
+  const handleBidangChange = (bidangId?: number) => {
+    setSelectedBidangId(bidangId);
+    setInputPage(1);
+    setLaporanPage(1);
   };
 
   const realisasiColumns: ColumnDef<RealisasiKinerja>[] = [
@@ -361,8 +383,8 @@ export const RealisasiKinerjaPage = () => {
                 </ul>
               </div>
 
-              {/* Filter Tahun */}
-              <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+              {/* Filter Tahun & Bidang */}
+              <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Tahun Anggaran
@@ -383,14 +405,24 @@ export const RealisasiKinerjaPage = () => {
                     ))}
                   </select>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-600">
-                    Bidang:{' '}
-                    <span className="font-medium text-gray-900">
-                      {userPrimaryBidang?.nama || '-'}
-                    </span>
-                  </p>
-                </div>
+                {isSuperAdmin ? (
+                  <PilihBidangSelect
+                    bidangList={bidangList}
+                    value={selectedBidangId}
+                    onChange={handleBidangChange}
+                    isLoading={isBidangListLoading}
+                    className="w-full sm:w-72"
+                  />
+                ) : (
+                  <div className="sm:pt-8">
+                    <p className="text-sm text-gray-600">
+                      Bidang:{' '}
+                      <span className="font-medium text-gray-900">
+                        {userPrimaryBidang?.nama || '-'}
+                      </span>
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Data Table Realisasi */}
@@ -398,16 +430,17 @@ export const RealisasiKinerjaPage = () => {
                 <div className="mb-4">
                   <h2 className="text-lg font-semibold text-gray-900">Daftar Realisasi Kinerja</h2>
                   <p className="text-sm text-gray-600 mt-1">
-                    Data realisasi kinerja berdasarkan bidang utama Anda. Gunakan aksi pada tabel untuk
-                    melihat detail, mengedit, atau menghapus data.
+                    {isSuperAdmin
+                      ? 'Data realisasi kinerja berdasarkan bidang yang dipilih. Gunakan aksi pada tabel untuk melihat detail, mengedit, atau menghapus data.'
+                      : 'Data realisasi kinerja berdasarkan bidang utama Anda. Gunakan aksi pada tabel untuk melihat detail, mengedit, atau menghapus data.'}
                   </p>
                 </div>
 
-                {isLoadingUserBidang ? (
+                {!isSuperAdmin && isLoadingUserBidang ? (
                   <div className="text-center py-10 text-gray-600">
                     Memuat data bidang pengguna...
                   </div>
-                ) : !userPrimaryBidang ? (
+                ) : !isSuperAdmin && !userPrimaryBidang ? (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm text-yellow-800">
                     Akun Anda belum terhubung ke bidang utama. Hubungi administrator untuk
                     mengatur bidang pengguna.
@@ -424,17 +457,62 @@ export const RealisasiKinerjaPage = () => {
                       isLoading={isRealisasiLoading}
                     />
                     {realisasiPagination && realisasiPagination.total > 0 && (
-                      <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <p className="text-sm text-gray-600">
-                          Menampilkan halaman {realisasiPagination.current_page} dari{' '}
-                          {realisasiPagination.last_page} ({realisasiPagination.total} data)
-                        </p>
+                      <div className="mt-4 border-t border-gray-200 pt-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                          <p className="text-sm text-gray-600">
+                            Menampilkan{' '}
+                            <span className="font-medium text-gray-900">
+                              {(realisasiPagination.current_page - 1) *
+                                realisasiPagination.per_page +
+                                1}
+                            </span>{' '}
+                            -{' '}
+                            <span className="font-medium text-gray-900">
+                              {Math.min(
+                                realisasiPagination.current_page *
+                                  realisasiPagination.per_page,
+                                realisasiPagination.total
+                              )}
+                            </span>{' '}
+                            dari{' '}
+                            <span className="font-medium text-gray-900">
+                              {realisasiPagination.total}
+                            </span>{' '}
+                            data
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <label
+                              htmlFor="realisasi-per-page"
+                              className="text-sm text-gray-600"
+                            >
+                              Per Halaman:
+                            </label>
+                            <select
+                              id="realisasi-per-page"
+                              value={inputPerPage}
+                              onChange={(e) => {
+                                setInputPerPage(parseInt(e.target.value, 10));
+                                setInputPage(1);
+                              }}
+                              disabled={isRealisasiLoading}
+                              className="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition disabled:opacity-50"
+                            >
+                              {[5, 10, 20, 50].map((size) => (
+                                <option key={size} value={size}>
+                                  {size}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
                         {realisasiPagination.last_page > 1 && (
-                          <Pagination
-                            currentPage={realisasiPagination.current_page}
-                            lastPage={realisasiPagination.last_page}
-                            onPageChange={setInputPage}
-                          />
+                          <div className="flex items-center justify-center">
+                            <Pagination
+                              currentPage={realisasiPagination.current_page}
+                              lastPage={realisasiPagination.last_page}
+                              onPageChange={setInputPage}
+                            />
+                          </div>
                         )}
                       </div>
                     )}
@@ -449,15 +527,13 @@ export const RealisasiKinerjaPage = () => {
               <LaporanRealisasiPage
                 tahun={tahun}
                 bidangList={bidangList}
+                selectedBidangId={selectedBidangId}
                 laporanData={laporanData?.items || []}
                 summary={laporanData?.summary}
                 pagination={laporanData?.pagination}
-                isLoading={false}
+                isLoading={isLaporanLoading}
                 isSuperAdmin={isSuperAdmin}
-                onBidangChange={(bidangId) => {
-                  setSelectedBidangId(bidangId);
-                  setLaporanPage(1);
-                }}
+                onBidangChange={handleBidangChange}
                 onTahunChange={(newTahun) => {
                   setTahun(newTahun);
                   setInputPage(1);
