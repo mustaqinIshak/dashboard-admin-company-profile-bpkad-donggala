@@ -25,6 +25,7 @@ import type {
   UpdateUserBidangPayload,
   CreateRealisasiKinerjaPayload,
   UpdateRealisasiKinerjaPayload,
+  RealisasiKinerjaListResponse,
 } from '../types';
 
 export const authApi = {
@@ -357,6 +358,14 @@ export const realisasiKinerjaApi = {
   getByKerangka: (kerangkaKinerjaId: number, page = 1, perPage = 50) =>
     api.get('/realisasi-kinerja', {
       params: { kerangka_kinerja_id: kerangkaKinerjaId, page, per_page: perPage },
+    }),
+  getByMyBidang: (tahunAnggaran?: number, page = 1, perPage = 10) =>
+    api.get<RealisasiKinerjaListResponse>('/realisasi-kinerja/my-bidang', {
+      params: {
+        ...(tahunAnggaran && { tahun_anggaran: tahunAnggaran }),
+        page,
+        per_page: perPage,
+      },
     }),
   getById: (id: number) =>
     api.get(`/realisasi-kinerja/${id}`),

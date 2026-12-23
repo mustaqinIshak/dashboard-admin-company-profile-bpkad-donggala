@@ -5,6 +5,8 @@ import type {
   UpdateRealisasiKinerjaPayload,
   KerangkaKinerja,
   RealisasiKinerja,
+  RealisasiKinerjaListResponse,
+  LaporanRealisasiResponse,
 } from '../types';
 
 // Query Hooks
@@ -18,11 +20,36 @@ export const useRealisasiByKerangka = (kerangkaKinerjaId: number, page = 1, perP
   });
 };
 
+export const useRealisasiMyBidang = (
+  tahun?: number,
+  page = 1,
+  perPage = 10,
+  enabled = true
+) => {
+  return useQuery({
+    queryKey: ['realisasiKinerjaMyBidang', tahun, page, perPage],
+    queryFn: () =>
+      realisasiKinerjaApi
+        .getByMyBidang(tahun, page, perPage)
+        .then((res) => res.data),
+    select: (data: RealisasiKinerjaListResponse) => ({
+      items: data?.data || [],
+      pagination: data?.pagination || {
+        current_page: page,
+        per_page: perPage,
+        total: 0,
+        last_page: 1,
+      },
+    }),
+    enabled,
+  });
+};
+
 export const useRealisasiById = (id: number) => {
   return useQuery({
     queryKey: ['realisasiKinerja', id],
     queryFn: () =>
-      realisasiKinerjaApi.getById(id).then((res) => res.data),
+      realisasiKinerjaApi.getById(id).then((res) => res.data.data),
     enabled: !!id,
   });
 };
@@ -31,7 +58,7 @@ export const useRealisasiDetail = (id: number, enabled = true) => {
   return useQuery<RealisasiKinerja>({
     queryKey: ['realisasiKinerjaDetail', id],
     queryFn: () =>
-      realisasiKinerjaApi.getById(id).then((res) => res.data),
+      realisasiKinerjaApi.getById(id).then((res) => res.data.data),
     enabled: !!id && enabled,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
@@ -42,10 +69,10 @@ export const useLaporanRealisasiTahunan = (tahun: number, bidangId?: number, pag
     queryKey: ['laporanRealisasi', tahun, bidangId, page, perPage],
     queryFn: () =>
       laporanRealisasiApi.getTahunan(tahun, bidangId, page, perPage).then((res) => res.data),
-    select: (data) => ({
+    select: (data: LaporanRealisasiResponse) => ({
       items: data?.data || [],
-      summary: (data as any)?.summary,
-      pagination: data,
+      summary: data?.summary,
+      pagination: data?.pagination,
     }),
     enabled,
   });
@@ -68,11 +95,14 @@ export const useCreateRealisasi = () => {
 
   return useMutation({
     mutationFn: (payload: CreateRealisasiKinerjaPayload) =>
-      realisasiKinerjaApi.create(payload).then((res) => res.data),
+      realisasiKinerjaApi.create(payload).then((res) => res.data.data),
     onSuccess: (data) => {
       // Invalidate related queries
       queryClient.invalidateQueries({
         queryKey: ['realisasiKinerja', data.kerangka_kinerja_id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['realisasiKinerjaMyBidang'],
       });
       queryClient.invalidateQueries({
         queryKey: ['laporanRealisasi'],
@@ -86,7 +116,7 @@ export const useUpdateRealisasi = () => {
 
   return useMutation({
     mutationFn: ({ id, ...payload }: UpdateRealisasiKinerjaPayload & { id: number }) =>
-      realisasiKinerjaApi.update(id, payload).then((res) => res.data),
+      realisasiKinerjaApi.update(id, payload).then((res) => res.data.data),
     onSuccess: (data: RealisasiKinerja) => {
       // Update detail query
       queryClient.setQueryData(['realisasiKinerjaDetail', data.id], data);
@@ -94,6 +124,9 @@ export const useUpdateRealisasi = () => {
       // Invalidate related queries
       queryClient.invalidateQueries({
         queryKey: ['realisasiKinerja', data.kerangka_kinerja_id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['realisasiKinerjaMyBidang'],
       });
       queryClient.invalidateQueries({
         queryKey: ['laporanRealisasi'],
@@ -110,6 +143,9 @@ export const useDeleteRealisasi = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['realisasiKinerja'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['realisasiKinerjaMyBidang'],
       });
       queryClient.invalidateQueries({
         queryKey: ['laporanRealisasi'],

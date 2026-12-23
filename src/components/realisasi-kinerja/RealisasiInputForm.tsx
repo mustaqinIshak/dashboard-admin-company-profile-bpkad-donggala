@@ -1,14 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Check, AlertTriangle, X } from 'lucide-react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import { SelectSearchComponent } from '../ui/SelectSearchComponent';
-import type { RealisasiKinerja, KerangkaKinerja, CreateRealisasiKinerjaPayload } from '../../types';
+import type {
+  RealisasiKinerja,
+  KerangkaKinerja,
+  CreateRealisasiKinerjaPayload,
+  UpdateRealisasiKinerjaPayload,
+} from '../../types';
 
 interface RealisasiInputFormProps {
   kerangkaKinerjaList: KerangkaKinerja[];
   existingRealisasi: RealisasiKinerja[];
   onSave: (data: CreateRealisasiKinerjaPayload) => Promise<void>;
+  onUpdate?: (id: number, data: UpdateRealisasiKinerjaPayload) => Promise<void>;
   onClose?: () => void;
   editId?: number;
   editMode?: boolean;
@@ -19,6 +25,11 @@ interface RealisasiInputFormProps {
 
 type TriwulanType = 1 | 2 | 3 | 4;
 
+type RealisasiFormData = Record<
+  TriwulanType,
+  { realisasi_capaian: string; realisasi_anggaran: string; keterangan: string }
+>;
+
 const ALL_TRIWULAN: TriwulanType[] = [1, 2, 3, 4];
 
 const TRIWULAN_MONTHS: Record<TriwulanType, { start: number; end: number; label: string }> = {
@@ -28,44 +39,58 @@ const TRIWULAN_MONTHS: Record<TriwulanType, { start: number; end: number; label:
   4: { start: 10, end: 12, label: 'TW4 (Oct-Dec)' },
 };
 
+const createEmptyFormData = (): RealisasiFormData => ({
+  1: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
+  2: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
+  3: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
+  4: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
+});
+
 export const RealisasiInputForm = ({
   kerangkaKinerjaList,
   existingRealisasi = [],
   onSave,
+  onUpdate,
   onClose,
   editId,
   editMode = false,
   userBidangId,
   isSuperAdmin = false,
 }: RealisasiInputFormProps) => {
-  const [selectedKerangkaId, setSelectedKerangkaId] = useState<number | undefined>();
-  const [activeTriwulan, setActiveTriwulan] = useState<TriwulanType>(1);
+  const editingRealisasi =
+    editMode && editId
+      ? existingRealisasi.find((r) => r.id === editId)
+      : undefined;
+
+  const [selectedKerangkaId, setSelectedKerangkaId] = useState<number | undefined>(
+    () => editingRealisasi?.kerangka_kinerja_id
+  );
+  const [activeTriwulan, setActiveTriwulan] = useState<TriwulanType>(
+    () => (editingRealisasi?.triwulan as TriwulanType) || 1
+  );
   // Tampilkan semua TW agar bidang yang ketinggalan input TW sebelumnya tetap bisa mengisi
   const availableTriwulan = ALL_TRIWULAN;
-  
+
   // Filter kerangka based on user's bidang if not super_admin
-  // AND only show sub_kegiatan level
-  const filteredKerangkaList = (isSuperAdmin 
-    ? kerangkaKinerjaList 
-    : kerangkaKinerjaList.filter(k => k.bidang_id === userBidangId)
-  ).filter(k => k.jenis_level === 'sub_kegiatan');
-  
-  // Debug logging
-  useEffect(() => {
-    console.log('DEBUG: kerangkaKinerjaList', kerangkaKinerjaList);
-    console.log('DEBUG: filteredKerangkaList', filteredKerangkaList);
-    console.log('DEBUG: isSuperAdmin', isSuperAdmin);
-    console.log('DEBUG: userBidangId', userBidangId);
-  }, [kerangkaKinerjaList, filteredKerangkaList, isSuperAdmin, userBidangId]);
-  const [formData, setFormData] = useState<Record<TriwulanType, {
-    realisasi_capaian: string;
-    realisasi_anggaran: string;
-    keterangan: string;
-  }>>({
-    1: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
-    2: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
-    3: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
-    4: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
+  // AND only show sub_kegiatan level (kecuali edit mode: kerangka sudah terikat ke realisasi)
+  const filteredKerangkaList = editMode
+    ? kerangkaKinerjaList
+    : (isSuperAdmin
+        ? kerangkaKinerjaList
+        : kerangkaKinerjaList.filter((k) => k.bidang_id === userBidangId)
+      ).filter((k) => k.jenis_level === 'sub_kegiatan');
+
+  const [formData, setFormData] = useState<RealisasiFormData>(() => {
+    const initial = createEmptyFormData();
+    if (editingRealisasi) {
+      const tw = editingRealisasi.triwulan as TriwulanType;
+      initial[tw] = {
+        realisasi_capaian: editingRealisasi.realisasi_capaian.toString(),
+        realisasi_anggaran: editingRealisasi.realisasi_anggaran.toString(),
+        keterangan: editingRealisasi.keterangan || '',
+      };
+    }
+    return initial;
   });
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -73,33 +98,16 @@ export const RealisasiInputForm = ({
 
   const selectedKerangka = filteredKerangkaList.find((k) => k.id === selectedKerangkaId);
 
-  useEffect(() => {
-    if (editMode && editId && existingRealisasi.length > 0) {
-      const editingRealisasi = existingRealisasi.find((r) => r.id === editId);
-      if (editingRealisasi) {
-        setSelectedKerangkaId(editingRealisasi.kerangka_kinerja_id);
-        const tw = editingRealisasi.triwulan as TriwulanType;
-        setActiveTriwulan(tw);
-        setFormData((prev) => ({
-          ...prev,
-          [tw]: {
-            realisasi_capaian: editingRealisasi.realisasi_capaian.toString(),
-            realisasi_anggaran: editingRealisasi.realisasi_anggaran.toString(),
-            keterangan: editingRealisasi.keterangan || '',
-          },
-        }));
-      }
-    }
-  }, [editMode, editId, existingRealisasi]);
+  const handleKerangkaChange = (value: number | string | undefined) => {
+    const kerangkaId =
+      value === undefined || value === '' ? undefined : Number(value);
+    setSelectedKerangkaId(kerangkaId);
+    if (editMode || !kerangkaId) return;
 
-  useEffect(() => {
-    if (!editMode && selectedKerangkaId) {
-      const kerangkaRealisasi = existingRealisasi.filter(
-        (r) => r.kerangka_kinerja_id === selectedKerangkaId
-      );
-
-      const newFormData = { ...formData };
-      kerangkaRealisasi.forEach((r) => {
+    const newFormData = createEmptyFormData();
+    existingRealisasi
+      .filter((r) => r.kerangka_kinerja_id === kerangkaId)
+      .forEach((r) => {
         const tw = r.triwulan as TriwulanType;
         newFormData[tw] = {
           realisasi_capaian: r.realisasi_capaian.toString(),
@@ -107,9 +115,8 @@ export const RealisasiInputForm = ({
           keterangan: r.keterangan || '',
         };
       });
-      setFormData(newFormData);
-    }
-  }, [!editMode && selectedKerangkaId]);
+    setFormData(newFormData);
+  };
 
   const handleInputChange = (tw: TriwulanType, field: string, value: string) => {
     setFormData((prev) => ({
@@ -165,15 +172,28 @@ export const RealisasiInputForm = ({
       setIsSaving(true);
       setErrorMessage('');
 
-      const payload: CreateRealisasiKinerjaPayload = {
-        kerangka_kinerja_id: selectedKerangkaId,
-        triwulan: tw,
-        realisasi_capaian: parseFloat(data.realisasi_capaian),
-        realisasi_anggaran: parseFloat(data.realisasi_anggaran),
-        keterangan: data.keterangan || undefined,
-      };
+      if (editMode && editId) {
+        if (!onUpdate) {
+          throw new Error('Fungsi update realisasi tidak tersedia');
+        }
 
-      await onSave(payload);
+        await onUpdate(editId, {
+          realisasi_capaian: parseFloat(data.realisasi_capaian),
+          realisasi_anggaran: parseFloat(data.realisasi_anggaran),
+          keterangan: data.keterangan,
+        });
+      } else {
+        const payload: CreateRealisasiKinerjaPayload = {
+          kerangka_kinerja_id: selectedKerangkaId,
+          triwulan: tw,
+          realisasi_capaian: parseFloat(data.realisasi_capaian),
+          realisasi_anggaran: parseFloat(data.realisasi_anggaran),
+          keterangan: data.keterangan || undefined,
+        };
+
+        await onSave(payload);
+      }
+
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (error) {
@@ -184,12 +204,7 @@ export const RealisasiInputForm = ({
   };
 
   const handleCancel = () => {
-    setFormData({
-      1: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
-      2: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
-      3: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
-      4: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
-    });
+    setFormData(createEmptyFormData());
     setSelectedKerangkaId(undefined);
     onClose?.();
   };
@@ -227,27 +242,25 @@ export const RealisasiInputForm = ({
         </div>
       )}
 
-      {/* Debug Info */}
-      {typeof window !== 'undefined' && (window as any).__DEV__ && (
-        <div className="bg-gray-100 border border-gray-300 rounded-lg p-3 text-xs font-mono">
-          <p>Total kerangka: {kerangkaKinerjaList.length}</p>
-          <p>Filtered kerangka: {filteredKerangkaList.length}</p>
-          <p>Select options: {selectOptions.length}</p>
-        </div>
-      )}
-
       {/* Kerangka Selection */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
-          Pilih Sub Kegiatan <span className="text-red-500">*</span>
+          {editMode ? 'Sub Kegiatan' : 'Pilih Sub Kegiatan'}{' '}
+          {!editMode && <span className="text-red-500">*</span>}
         </label>
-        <SelectSearchComponent
-          options={selectOptions}
-          value={selectedKerangkaId}
-          onChange={(value) => setSelectedKerangkaId(value as number)}
-          placeholder="Cari Sub Kegiatan..."
-          searchPlaceholder="Cari nama atau kode..."
-        />
+        {editMode ? (
+          <div className="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-lg text-gray-700">
+            {selectedKerangka?.sub_kegiatan_nama || '-'}
+          </div>
+        ) : (
+          <SelectSearchComponent
+            options={selectOptions}
+            value={selectedKerangkaId}
+            onChange={handleKerangkaChange}
+            placeholder="Cari Sub Kegiatan..."
+            searchPlaceholder="Cari nama atau kode..."
+          />
+        )}
       </div>
 
       {/* Target & Pagu Info */}
@@ -277,21 +290,30 @@ export const RealisasiInputForm = ({
       {/* Triwulan Tabs */}
       {selectedKerangka && (
         <>
-          <div className="flex gap-2 border-b border-gray-200">
-            {availableTriwulan.map((tw) => (
-              <button
-                key={tw}
-                onClick={() => setActiveTriwulan(tw)}
-                className={`px-4 py-3 font-medium text-sm border-b-2 transition-colors ${
-                  activeTriwulan === tw
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {TRIWULAN_MONTHS[tw].label}
-              </button>
-            ))}
-          </div>
+          {editMode ? (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+              <span className="text-xs font-medium text-gray-600 uppercase">Triwulan</span>
+              <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                {TRIWULAN_MONTHS[activeTriwulan].label}
+              </p>
+            </div>
+          ) : (
+            <div className="flex gap-2 border-b border-gray-200">
+              {availableTriwulan.map((tw) => (
+                <button
+                  key={tw}
+                  onClick={() => setActiveTriwulan(tw)}
+                  className={`px-4 py-3 font-medium text-sm border-b-2 transition-colors ${
+                    activeTriwulan === tw
+                      ? 'border-blue-500 text-blue-600'
+                      : 'border-transparent text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {TRIWULAN_MONTHS[tw].label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Input Fields */}
           <div className="space-y-4">
@@ -371,7 +393,7 @@ export const RealisasiInputForm = ({
               loading={isSaving}
               disabled={isSaving || !data.realisasi_capaian || !data.realisasi_anggaran}
             >
-              {isSaving ? 'Menyimpan...' : 'Simpan'}
+              {isSaving ? 'Menyimpan...' : editMode ? 'Perbarui' : 'Simpan'}
             </Button>
           </div>
         </>

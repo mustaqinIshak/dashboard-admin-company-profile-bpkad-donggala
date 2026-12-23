@@ -512,6 +512,19 @@ export interface LaporanRealisasiSummary {
   };
 }
 
+export interface LaporanRealisasiResponse {
+  success: boolean;
+  message?: string;
+  data: LaporanRealisasiItem[];
+  summary?: LaporanRealisasiSummary;
+  pagination: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+  };
+}
+
 export interface CreateRealisasiKinerjaPayload {
   kerangka_kinerja_id: number;
   triwulan: number;
@@ -524,6 +537,17 @@ export interface UpdateRealisasiKinerjaPayload {
   realisasi_capaian?: number;
   realisasi_anggaran?: number;
   keterangan?: string;
+}
+
+export interface RealisasiKinerjaListResponse {
+  success: boolean;
+  data: RealisasiKinerja[];
+  pagination: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+  };
 }
 
 // User Bidang Types (Bidang Assignment untuk User)

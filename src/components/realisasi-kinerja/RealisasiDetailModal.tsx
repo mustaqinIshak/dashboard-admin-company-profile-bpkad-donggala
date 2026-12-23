@@ -1,27 +1,40 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Edit2, Trash2, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { RealisasiInputForm } from './RealisasiInputForm';
-import { useRealisasiDetail, useDeleteRealisasi } from '../../hooks/useRealisasiKinerja';
-import type { RealisasiKinerja } from '../../types';
+import {
+  useRealisasiDetail,
+  useDeleteRealisasi,
+  useUpdateRealisasi,
+} from '../../hooks/useRealisasiKinerja';
+import type { KerangkaKinerja, RealisasiKinerja } from '../../types';
+
+export type RealisasiDetailViewMode = 'detail' | 'edit' | 'delete-confirm';
 
 interface RealisasiDetailModalProps {
   realisasiId: number;
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  initialViewMode?: RealisasiDetailViewMode;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
-type ViewMode = 'detail' | 'edit' | 'delete-confirm';
+type ViewMode = RealisasiDetailViewMode;
 
 export const RealisasiDetailModal = ({
   realisasiId,
   isOpen,
   onClose,
   onSuccess,
+  initialViewMode = 'detail',
+  canEdit = true,
+  canDelete = true,
 }: RealisasiDetailModalProps) => {
-  const [viewMode, setViewMode] = useState<ViewMode>('detail');
+  const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
 
   const { data: realisasi, isLoading } = useRealisasiDetail(realisasiId, isOpen);
   const deleteRealisasi = useDeleteRealisasi();
@@ -41,13 +54,18 @@ export const RealisasiDetailModal = ({
 
   const handleDeleteClick = async () => {
     if (!realisasi) return;
-    
+
     try {
       await deleteRealisasi.mutateAsync(realisasi.id);
+      toast.success('Realisasi kinerja berhasil dihapus');
       onClose();
       onSuccess?.();
     } catch (error) {
       console.error('Delete failed:', error);
+      toast.error(
+        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          'Gagal menghapus realisasi kinerja'
+      );
     }
   };
 
@@ -107,36 +125,44 @@ export const RealisasiDetailModal = ({
       title={viewMode === 'edit' ? 'Edit Realisasi Kinerja' : 'Detail Realisasi Kinerja'}
       size="lg"
     >
-      {viewMode === 'detail' && realisasi ? (
-        <DetailView
-          realisasi={realisasi}
-          isLoading={isLoading}
-          onEdit={handleEditClick}
-          onDelete={() => setViewMode('delete-confirm')}
-        />
-      ) : viewMode === 'edit' && realisasi ? (
+      {isLoading ? (
+        <div className="p-6 text-center text-gray-600">Memuat detail...</div>
+      ) : !realisasi ? (
+        <div className="p-6 text-center text-red-600">Data realisasi tidak ditemukan</div>
+      ) : viewMode === 'edit' ? (
         <EditView
           realisasi={realisasi}
           onCancel={handleEditCancel}
           onSuccess={handleEditSuccess}
         />
-      ) : null}
+      ) : (
+        <DetailView
+          realisasi={realisasi}
+          canEdit={canEdit}
+          canDelete={canDelete}
+          onEdit={handleEditClick}
+          onDelete={() => setViewMode('delete-confirm')}
+        />
+      )}
     </Modal>
   );
 };
 
 interface DetailViewProps {
   realisasi: RealisasiKinerja;
-  isLoading: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-const DetailView = ({ realisasi, isLoading, onEdit, onDelete }: DetailViewProps) => {
-  if (isLoading) {
-    return <div className="p-6 text-center">Memuat detail...</div>;
-  }
-
+const DetailView = ({
+  realisasi,
+  canEdit,
+  canDelete,
+  onEdit,
+  onDelete,
+}: DetailViewProps) => {
   const kerangka = realisasi.kerangka_kinerja;
   if (!kerangka) {
     return <div className="p-6 text-center text-red-600">Data kerangka tidak ditemukan</div>;
@@ -242,23 +268,29 @@ const DetailView = ({ realisasi, isLoading, onEdit, onDelete }: DetailViewProps)
       </div>
 
       {/* Action Buttons */}
-      <div className="flex gap-3 justify-end border-t pt-4">
-        <Button
-          variant="outline"
-          icon={<Trash2 className="w-4 h-4" />}
-          onClick={onDelete}
-          className="text-red-600 hover:text-red-700"
-        >
-          Hapus
-        </Button>
-        <Button
-          variant="primary"
-          icon={<Edit2 className="w-4 h-4" />}
-          onClick={onEdit}
-        >
-          Edit
-        </Button>
-      </div>
+      {(canEdit || canDelete) && (
+        <div className="flex gap-3 justify-end border-t pt-4">
+          {canDelete && (
+            <Button
+              variant="outline"
+              icon={<Trash2 className="w-4 h-4" />}
+              onClick={onDelete}
+              className="text-red-600 hover:text-red-700"
+            >
+              Hapus
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              variant="primary"
+              icon={<Edit2 className="w-4 h-4" />}
+              onClick={onEdit}
+            >
+              Edit
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -270,24 +302,30 @@ interface EditViewProps {
 }
 
 const EditView = ({ realisasi, onCancel, onSuccess }: EditViewProps) => {
-  const [kerangkaList, setKerangkaList] = useState<any[]>([]);
+  const updateRealisasi = useUpdateRealisasi();
 
-  useState(() => {
-    if (realisasi.kerangka_kinerja) {
-      setKerangkaList([realisasi.kerangka_kinerja]);
-    }
-  });
+  const kerangkaList = useMemo(
+    () =>
+      realisasi.kerangka_kinerja
+        ? [realisasi.kerangka_kinerja as unknown as KerangkaKinerja]
+        : [],
+    [realisasi.kerangka_kinerja]
+  );
+
+  const existingRealisasi = useMemo(() => [realisasi], [realisasi]);
 
   return (
     <div>
       <RealisasiInputForm
         kerangkaKinerjaList={kerangkaList}
-        existingRealisasi={[realisasi]}
+        existingRealisasi={existingRealisasi}
         editId={realisasi.id}
         editMode={true}
-        onSave={async () => {
+        onSave={async () => Promise.resolve()}
+        onUpdate={async (id, payload) => {
+          await updateRealisasi.mutateAsync({ id, ...payload });
+          toast.success('Realisasi kinerja berhasil diperbarui');
           onSuccess();
-          return Promise.resolve();
         }}
         onClose={onCancel}
       />
