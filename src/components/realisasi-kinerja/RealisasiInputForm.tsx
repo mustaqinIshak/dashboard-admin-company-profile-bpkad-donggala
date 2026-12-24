@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Check, AlertTriangle, X } from 'lucide-react';
 import Button from '../ui/Button';
-import Input from '../ui/Input';
+import IntegerInput from '../ui/IntegerInput';
+import CurrencyInput from '../ui/CurrencyInput';
 import { SelectSearchComponent } from '../ui/SelectSearchComponent';
 import type {
   RealisasiKinerja,
@@ -46,6 +47,15 @@ const createEmptyFormData = (): RealisasiFormData => ({
   4: { realisasi_capaian: '', realisasi_anggaran: '', keterangan: '' },
 });
 
+// Backend menyimpan angka sebagai string desimal (mis. "100.00" atau "1000000.00").
+// Input kita hanya menerima digit mentah, jadi normalisasi ke integer string.
+const toIntegerString = (value: string | number | undefined | null): string => {
+  if (value === undefined || value === null || value === '') return '';
+  const parsed = parseFloat(String(value));
+  if (!Number.isFinite(parsed)) return '';
+  return String(Math.max(0, Math.trunc(parsed)));
+};
+
 export const RealisasiInputForm = ({
   kerangkaKinerjaList,
   existingRealisasi = [],
@@ -85,8 +95,8 @@ export const RealisasiInputForm = ({
     if (editingRealisasi) {
       const tw = editingRealisasi.triwulan as TriwulanType;
       initial[tw] = {
-        realisasi_capaian: editingRealisasi.realisasi_capaian.toString(),
-        realisasi_anggaran: editingRealisasi.realisasi_anggaran.toString(),
+        realisasi_capaian: toIntegerString(editingRealisasi.realisasi_capaian),
+        realisasi_anggaran: toIntegerString(editingRealisasi.realisasi_anggaran),
         keterangan: editingRealisasi.keterangan || '',
       };
     }
@@ -110,8 +120,8 @@ export const RealisasiInputForm = ({
       .forEach((r) => {
         const tw = r.triwulan as TriwulanType;
         newFormData[tw] = {
-          realisasi_capaian: r.realisasi_capaian.toString(),
-          realisasi_anggaran: r.realisasi_anggaran.toString(),
+          realisasi_capaian: toIntegerString(r.realisasi_capaian),
+          realisasi_anggaran: toIntegerString(r.realisasi_anggaran),
           keterangan: r.keterangan || '',
         };
       });
@@ -178,16 +188,16 @@ export const RealisasiInputForm = ({
         }
 
         await onUpdate(editId, {
-          realisasi_capaian: parseFloat(data.realisasi_capaian),
-          realisasi_anggaran: parseFloat(data.realisasi_anggaran),
+          realisasi_capaian: Number(data.realisasi_capaian),
+          realisasi_anggaran: Number(data.realisasi_anggaran),
           keterangan: data.keterangan,
         });
       } else {
         const payload: CreateRealisasiKinerjaPayload = {
           kerangka_kinerja_id: selectedKerangkaId,
           triwulan: tw,
-          realisasi_capaian: parseFloat(data.realisasi_capaian),
-          realisasi_anggaran: parseFloat(data.realisasi_anggaran),
+          realisasi_capaian: Number(data.realisasi_capaian),
+          realisasi_anggaran: Number(data.realisasi_anggaran),
           keterangan: data.keterangan || undefined,
         };
 
@@ -318,13 +328,12 @@ export const RealisasiInputForm = ({
           {/* Input Fields */}
           <div className="space-y-4">
             <div>
-              <Input
+              <IntegerInput
                 label="Realisasi Capaian"
-                type="number"
-                step="0.01"
-                min="0"
                 value={data.realisasi_capaian}
-                onChange={(e) => handleInputChange(activeTriwulan, 'realisasi_capaian', e.target.value)}
+                onChange={(value) =>
+                  handleInputChange(activeTriwulan, 'realisasi_capaian', value)
+                }
                 placeholder="Masukkan jumlah capaian"
                 helpText={`Satuan: ${selectedKerangka.satuan}`}
               />
@@ -336,15 +345,14 @@ export const RealisasiInputForm = ({
             </div>
 
             <div>
-              <Input
+              <CurrencyInput
                 label="Realisasi Anggaran (Rp)"
-                type="number"
-                step="0.01"
-                min="0"
                 value={data.realisasi_anggaran}
-                onChange={(e) => handleInputChange(activeTriwulan, 'realisasi_anggaran', e.target.value)}
+                onChange={(value) =>
+                  handleInputChange(activeTriwulan, 'realisasi_anggaran', value)
+                }
                 placeholder="Masukkan jumlah anggaran"
-                helpText="Format: Rupiah (tanpa separator)"
+                helpText="Contoh: 1.000.000"
               />
               {data.realisasi_anggaran && (
                 <p className="text-sm text-blue-600 mt-2">
