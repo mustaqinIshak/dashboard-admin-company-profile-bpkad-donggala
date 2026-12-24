@@ -1,7 +1,10 @@
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useEffect, useState } from 'react';
+import IntegerInput from '../ui/IntegerInput';
+import CurrencyInput from '../ui/CurrencyInput';
+import { SelectSearchComponent } from '../ui/SelectSearchComponent';
 import type {
   KerangkaKinerja,
   Bidang,
@@ -99,6 +102,7 @@ export const KerangkaKinerjaForm = ({
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
     watch,
@@ -150,7 +154,6 @@ export const KerangkaKinerjaForm = ({
   const program_id = watch('program_id');
   const kegiatan_id = watch('kegiatan_id');
   const sub_kegiatan_id = watch('sub_kegiatan_id');
-  const indikator_id = watch('indikator_id');
 
   const bidangRegister = register('bidang_id');
   const programRegister = register('program_id');
@@ -395,18 +398,20 @@ export const KerangkaKinerjaForm = ({
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Indikator
           </label>
-          <select
-            {...register('indikator_id')}
-            value={indikator_id ? String(indikator_id) : ''}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-          >
-            <option value="">Pilih Indikator</option>
-            {indikators.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.nama}
-              </option>
-            ))}
-          </select>
+          <Controller
+            name="indikator_id"
+            control={control}
+            render={({ field }) => (
+              <SelectSearchComponent
+                options={indikators.map((i) => ({ id: i.id, label: i.nama }))}
+                value={field.value ?? undefined}
+                onChange={(value) => field.onChange(value ?? null)}
+                placeholder="Pilih Indikator"
+                searchPlaceholder="Cari indikator..."
+                error={errors.indikator_id?.message}
+              />
+            )}
+          />
         </div>
 
         <div>
@@ -431,13 +436,19 @@ export const KerangkaKinerjaForm = ({
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Target Capaian <span className="text-red-500">*</span>
           </label>
-          <input
-            {...register('target_capaian')}
-            type="number"
-            step="0.01"
-            min="0"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            placeholder="0"
+          <Controller
+            name="target_capaian"
+            control={control}
+            render={({ field }) => (
+              <IntegerInput
+                name={field.name}
+                ref={field.ref}
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                placeholder="0"
+              />
+            )}
           />
           {errors.target_capaian && (
             <p className="mt-1 text-sm text-red-600">{errors.target_capaian.message}</p>
@@ -465,17 +476,21 @@ export const KerangkaKinerjaForm = ({
         <label className="block text-sm font-medium text-gray-700 mb-1">
           Pagu Indikatif <span className="text-red-500">*</span>
         </label>
-        <div className="relative">
-          <span className="absolute left-3 top-2 text-gray-500">Rp</span>
-          <input
-            {...register('pagu_indikatif')}
-            type="number"
-            step="1"
-            min="0"
-            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            placeholder="0"
-          />
-        </div>
+        <Controller
+          name="pagu_indikatif"
+          control={control}
+          render={({ field }) => (
+            <CurrencyInput
+              name={field.name}
+              ref={field.ref}
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              leftIcon={<span className="text-gray-500 text-sm">Rp</span>}
+              placeholder="0"
+            />
+          )}
+        />
         {errors.pagu_indikatif && (
           <p className="mt-1 text-sm text-red-600">{errors.pagu_indikatif.message}</p>
         )}
