@@ -3,7 +3,8 @@ import { Check, AlertTriangle, X } from 'lucide-react';
 import Button from '../ui/Button';
 import IntegerInput from '../ui/IntegerInput';
 import CurrencyInput from '../ui/CurrencyInput';
-import { SelectSearchComponent } from '../ui/SelectSearchComponent';
+import { SelectDropdownSearch } from '../ui/SelectDropdownSearch';
+import { useKerangkaKinerjaList } from '../../hooks/useRealisasiKinerja';
 import type {
   RealisasiKinerja,
   KerangkaKinerja,
@@ -12,7 +13,7 @@ import type {
 } from '../../types';
 
 interface RealisasiInputFormProps {
-  kerangkaKinerjaList: KerangkaKinerja[];
+  kerangkaKinerjaList?: KerangkaKinerja[];
   existingRealisasi: RealisasiKinerja[];
   onSave: (data: CreateRealisasiKinerjaPayload) => Promise<void>;
   onUpdate?: (id: number, data: UpdateRealisasiKinerjaPayload) => Promise<void>;
@@ -56,8 +57,13 @@ const toIntegerString = (value: string | number | undefined | null): string => {
   return String(Math.max(0, Math.trunc(parsed)));
 };
 
+const getSubKegiatanKode = (k: KerangkaKinerja): string =>
+  k.sub_kegiatan?.kode ??
+  (k as unknown as { subKegiatan?: { kode?: string } }).subKegiatan?.kode ??
+  '';
+
 export const RealisasiInputForm = ({
-  kerangkaKinerjaList,
+  kerangkaKinerjaList = [],
   existingRealisasi = [],
   onSave,
   onUpdate,
@@ -66,6 +72,7 @@ export const RealisasiInputForm = ({
   editMode = false,
   userBidangId,
   isSuperAdmin = false,
+  tahun,
 }: RealisasiInputFormProps) => {
   const editingRealisasi =
     editMode && editId
@@ -75,6 +82,26 @@ export const RealisasiInputForm = ({
   const [selectedKerangkaId, setSelectedKerangkaId] = useState<number | undefined>(
     () => editingRealisasi?.kerangka_kinerja_id
   );
+  const [selectedKerangka, setSelectedKerangka] = useState<KerangkaKinerja | undefined>(
+    () => {
+      if (!editingRealisasi) return undefined;
+      return (
+        kerangkaKinerjaList.find((k) => k.id === editingRealisasi.kerangka_kinerja_id) ??
+        (editingRealisasi.kerangka_kinerja as unknown as KerangkaKinerja | undefined)
+      );
+    }
+  );
+  const [search, setSearch] = useState('');
+
+  const {
+    data: searchedKerangka = [],
+    isLoading: isKerangkaSearchLoading,
+  } = useKerangkaKinerjaList(
+    tahun ?? 0,
+    userBidangId,
+    editMode ? '' : search,
+    !editMode && !!tahun
+  );
   const [activeTriwulan, setActiveTriwulan] = useState<TriwulanType>(
     () => (editingRealisasi?.triwulan as TriwulanType) || 1
   );
@@ -83,11 +110,11 @@ export const RealisasiInputForm = ({
 
   // Filter kerangka based on user's bidang if not super_admin
   // AND only show sub_kegiatan level (kecuali edit mode: kerangka sudah terikat ke realisasi)
-  const filteredKerangkaList = editMode
+  const availableKerangka = editMode
     ? kerangkaKinerjaList
     : (isSuperAdmin
-        ? kerangkaKinerjaList
-        : kerangkaKinerjaList.filter((k) => k.bidang_id === userBidangId)
+        ? searchedKerangka
+        : searchedKerangka.filter((k) => k.bidang_id === userBidangId)
       ).filter((k) => k.jenis_level === 'sub_kegiatan');
 
   const [formData, setFormData] = useState<RealisasiFormData>(() => {
@@ -106,13 +133,22 @@ export const RealisasiInputForm = ({
   const [showSuccess, setShowSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const selectedKerangka = filteredKerangkaList.find((k) => k.id === selectedKerangkaId);
-
   const handleKerangkaChange = (value: number | string | undefined) => {
     const kerangkaId =
       value === undefined || value === '' ? undefined : Number(value);
     setSelectedKerangkaId(kerangkaId);
-    if (editMode || !kerangkaId) return;
+
+    if (!kerangkaId) {
+      setSelectedKerangka(undefined);
+      if (!editMode) setSearch('');
+      return;
+    }
+
+    const nextKerangka = availableKerangka.find((k) => k.id === kerangkaId);
+    setSelectedKerangka(nextKerangka);
+
+    if (!editMode) setSearch('');
+    if (editMode) return;
 
     const newFormData = createEmptyFormData();
     existingRealisasi
@@ -216,13 +252,19 @@ export const RealisasiInputForm = ({
   const handleCancel = () => {
     setFormData(createEmptyFormData());
     setSelectedKerangkaId(undefined);
+    setSelectedKerangka(undefined);
+    setSearch('');
     onClose?.();
   };
 
-  const selectOptions = filteredKerangkaList.map((k) => ({
-    id: k.id,
-    label: `${k.sub_kegiatan_nama} (Target: ${k.target_capaian} ${k.satuan})`,
-  }));
+  const selectOptions = availableKerangka.map((k) => {
+    const kode = getSubKegiatanKode(k);
+    return {
+      id: k.id,
+      label: `${kode ? `${kode} - ` : ''}${k.sub_kegiatan_nama || '-'} (Target: ${k.target_capaian} ${k.satuan})`,
+      meta: k,
+    };
+  });
 
   const data = formData[activeTriwulan];
   const paguAkhir = selectedKerangka?.pagu_akhir || selectedKerangka?.pagu_indikatif || '0';
@@ -263,12 +305,16 @@ export const RealisasiInputForm = ({
             {selectedKerangka?.sub_kegiatan_nama || '-'}
           </div>
         ) : (
-          <SelectSearchComponent
+          <SelectDropdownSearch
             options={selectOptions}
             value={selectedKerangkaId}
-            onChange={handleKerangkaChange}
+            onChange={(value) => handleKerangkaChange(value)}
+            onSearchChange={(value) => setSearch(value)}
             placeholder="Cari Sub Kegiatan..."
             searchPlaceholder="Cari nama atau kode..."
+            isLoading={isKerangkaSearchLoading}
+            isClearable
+            emptyMessage="Tidak ada sub kegiatan ditemukan"
           />
         )}
       </div>

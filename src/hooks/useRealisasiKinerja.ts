@@ -92,14 +92,25 @@ export const useLaporanRealisasiTahunan = (tahun: number, bidangId?: number, pag
   });
 };
 
-export const useKerangkaKinerjaList = (tahun: number, bidangId?: number) => {
+export const useKerangkaKinerjaList = (
+  tahun: number,
+  bidangId?: number,
+  search?: string,
+  enabled = true
+) => {
   return useQuery<KerangkaKinerja[]>({
-    queryKey: ['kerangkaKinerjaList', tahun, bidangId],
+    queryKey: ['kerangkaKinerjaList', tahun, bidangId, search ?? ''],
     queryFn: async () => {
-      const response = await kerangkaKinerjaApi.getAll(tahun, bidangId, 1, 1000);
+      const response = await kerangkaKinerjaApi.getAll(
+        tahun,
+        bidangId,
+        1,
+        1000,
+        search
+      );
       return response.data.data?.data || [];
     },
-    enabled: !!tahun,
+    enabled: !!tahun && enabled,
   });
 };
 

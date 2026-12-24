@@ -308,9 +308,21 @@ export const tahapanAnggaranApi = {
 };
 
 export const kerangkaKinerjaApi = {
-  getAll: (tahun?: number, bidangId?: number, page = 1, perPage = 50) =>
+  getAll: (
+    tahun?: number,
+    bidangId?: number,
+    page = 1,
+    perPage = 50,
+    search?: string
+  ) =>
     api.get<ApiListResponse<KerangkaKinerja>>('/kerangka-kinerja', {
-      params: { ...(tahun && { tahun }), ...(bidangId && { bidang_id: bidangId }), page, per_page: perPage },
+      params: {
+        ...(tahun && { tahun }),
+        ...(bidangId && { bidang_id: bidangId }),
+        ...(search?.trim() && { search: search.trim() }),
+        page,
+        per_page: perPage,
+      },
     }),
   getById: (id: number) =>
     api.get<ApiDetailResponse<KerangkaKinerja>>(`/kerangka-kinerja/${id}`),

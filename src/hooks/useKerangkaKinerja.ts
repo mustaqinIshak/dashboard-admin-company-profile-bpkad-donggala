@@ -173,10 +173,17 @@ export const useDeleteTahapanAnggaran = () => {
 
 // ============ KERANGKA KINERJA HOOKS ============
 
-export const useKerangkaKinerjas = (tahun?: number, bidangId?: number, page = 1, perPage = 50) => {
+export const useKerangkaKinerjas = (
+  tahun?: number,
+  bidangId?: number,
+  page = 1,
+  perPage = 50,
+  search?: string
+) => {
   return useQuery({
-    queryKey: ['kerangka-kinerjas', tahun, bidangId, page, perPage],
-    queryFn: () => kerangkaKinerjaApi.getAll(tahun, bidangId, page, perPage),
+    queryKey: ['kerangka-kinerjas', tahun, bidangId, page, perPage, search ?? ''],
+    queryFn: () =>
+      kerangkaKinerjaApi.getAll(tahun, bidangId, page, perPage, search),
     select: (response) => response.data.data,
   });
 };

@@ -13,7 +13,6 @@ import LaporanRealisasiPage from '../../components/realisasi-kinerja/LaporanReal
 import { RealisasiDetailModal } from '../../components/realisasi-kinerja/RealisasiDetailModal';
 import { PilihBidangSelect } from '../../components/realisasi-kinerja/PilihBidangSelect';
 import {
-  useKerangkaKinerjaList,
   useLaporanRealisasiTahunan,
   useRealisasiMyBidang,
   useCreateRealisasi,
@@ -116,8 +115,6 @@ export const RealisasiKinerjaPage = () => {
   }, []);
 
   // Hooks
-  const { data: kerangkaResponse } = useKerangkaKinerjaList(tahun, effectiveBidangId);
-  const kerangkaList = kerangkaResponse || [];
   // Only fetch laporan if user has permission to view it
   const {
     data: laporanData,
@@ -555,7 +552,6 @@ export const RealisasiKinerjaPage = () => {
           size="lg"
         >
           <RealisasiInputForm
-            kerangkaKinerjaList={kerangkaList}
             existingRealisasi={[]}
             onSave={handleSaveRealisasi}
             onClose={() => setIsInputModalOpen(false)}

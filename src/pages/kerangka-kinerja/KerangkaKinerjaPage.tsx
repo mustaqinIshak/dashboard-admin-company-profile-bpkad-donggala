@@ -4,6 +4,8 @@ import Modal from '../../components/ui/Modal';
 import DeleteConfirmationModal from '../../components/ui/DeleteConfirmationModal';
 import PermissionGate from '../../components/ui/PermissionGate';
 import { DataTable } from '../../components/ui/DataTable';
+import { SelectDropdownSearch } from '../../components/ui/SelectDropdownSearch';
+import type { SelectDropdownSearchOption } from '../../components/ui/SelectDropdownSearch';
 import Pagination from '../../components/ui/Pagination';
 import { TahapanAnggaranForm, KerangkaKinerjaForm } from '../../components/kerangka-kinerja';
 import {
@@ -31,6 +33,40 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TahapanAnggaran, KerangkaKinerja, CreateTahapanAnggaranPayload, CreateKerangkaKinerjaPayload, UpdateKerangkaKinerjaPayload } from '../../types';
 
+const getKerangkaSearchOption = (
+  k: KerangkaKinerja
+): SelectDropdownSearchOption => {
+  const levelLabel =
+    k.jenis_level === 'program'
+      ? 'Program'
+      : k.jenis_level === 'kegiatan'
+      ? 'Kegiatan'
+      : 'Sub Kegiatan';
+
+  const kode =
+    k.jenis_level === 'program'
+      ? k.program?.kode
+      : k.jenis_level === 'kegiatan'
+      ? k.kegiatan?.kode
+      : k.sub_kegiatan?.kode;
+
+  const nama =
+    k.jenis_level === 'program'
+      ? k.program?.nama
+      : k.jenis_level === 'kegiatan'
+      ? k.kegiatan?.nama
+      : k.sub_kegiatan?.nama;
+
+  const indikator = k.indikator_nama ? ` • Indikator: ${k.indikator_nama}` : '';
+
+  return {
+    id: k.id,
+    label: `[${levelLabel}] ${kode ? `${kode} - ` : ''}${nama || '-'}${indikator}`,
+    searchKeyword: kode || nama || '',
+    meta: k,
+  };
+};
+
 export const KerangkaKinerjaPage = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
@@ -54,6 +90,8 @@ export const KerangkaKinerjaPage = () => {
   const [isDeleteKerangkaModalOpen, setIsDeleteKerangkaModalOpen] = useState(false);
   const [selectedKerangka, setSelectedKerangka] = useState<KerangkaKinerja | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [searchDisplay, setSearchDisplay] = useState('');
 
   // API queries
   const { data: tahapansData, isLoading: isTahapanLoading } = useTahapanAnggarans(selectedYear, 1, 100);
@@ -62,7 +100,13 @@ export const KerangkaKinerjaPage = () => {
   const { data: kegiatansData } = useKerangkaKinerjaKegiatans(formProgramId);
   const { data: subKegiatansData } = useKerangkaKinerjaSubkegiatans(formKegiatanId);
   const { data: indikatorsList } = useIndikators(1, 1000);
-  const { data: kerangkaData } = useKerangkaKinerjas(selectedYear, selectedBidangId, currentPage, 50);
+  const {
+    data: kerangkaData,
+    isLoading: isKerangkaLoading,
+    isFetching: isKerangkaFetching,
+  } = useKerangkaKinerjas(selectedYear, selectedBidangId, currentPage, 50, search);
+
+  const kerangkaOptions = (kerangkaData?.data || []).map(getKerangkaSearchOption);
   
   // API mutations
   const createTahapan = useCreateTahapanAnggaran();
@@ -395,7 +439,10 @@ export const KerangkaKinerjaPage = () => {
           <label className="block text-sm font-medium text-gray-700 mb-1">Tahun Anggaran</label>
           <select
             value={selectedYear}
-            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+            onChange={(e) => {
+              setSelectedYear(parseInt(e.target.value));
+              setCurrentPage(1);
+            }}
             className="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             {[2024, 2025, 2026, 2027, 2028].map((year) => (
@@ -445,7 +492,10 @@ export const KerangkaKinerjaPage = () => {
           <label className="block text-sm font-medium text-gray-700 mb-2">Filter Bidang</label>
           <select
             value={selectedBidangId || ''}
-            onChange={(e) => setSelectedBidangId(e.target.value ? parseInt(e.target.value) : undefined)}
+            onChange={(e) => {
+              setSelectedBidangId(e.target.value ? parseInt(e.target.value) : undefined);
+              setCurrentPage(1);
+            }}
             className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="">Semua Bidang</option>
@@ -480,6 +530,39 @@ export const KerangkaKinerjaPage = () => {
             </button>
           </PermissionGate>
         </div>
+        <div className="mb-6">
+          <SelectDropdownSearch
+            label="Cari Kerangka Kinerja"
+            options={kerangkaOptions}
+            value={undefined}
+            onSearchChange={(value) => {
+              setSearch(value);
+              setSearchDisplay(value);
+              setCurrentPage(1);
+            }}
+            onChange={(value, option) => {
+              if (value === undefined || !option) {
+                setSearch('');
+                setSearchDisplay('');
+              } else {
+                setSearch(option.searchKeyword || '');
+                setSearchDisplay(option.label);
+              }
+              setCurrentPage(1);
+            }}
+            displayValue={searchDisplay}
+            placeholder="Cari kode atau nama..."
+            searchPlaceholder="Ketik kode/nama program, kegiatan, sub kegiatan, indikator..."
+            isLoading={isKerangkaLoading || isKerangkaFetching}
+            isClearable
+            emptyMessage={search ? 'Tidak ada hasil pencarian' : 'Belum ada data'}
+          />
+        </div>
+        {search && !isKerangkaLoading && !isKerangkaFetching && (kerangkaData?.data?.length ?? 0) === 0 && (
+          <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-600">
+            Tidak ada kerangka kinerja yang cocok dengan pencarian "{search}".
+          </div>
+        )}
         <div className="overflow-x-auto">
           <DataTable columns={kerangkaColumns} data={kerangkaData?.data || []} />
         </div>
