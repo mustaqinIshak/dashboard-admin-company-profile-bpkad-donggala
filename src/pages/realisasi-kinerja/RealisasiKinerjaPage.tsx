@@ -151,7 +151,6 @@ export const RealisasiKinerjaPage = () => {
     try {
       await createRealisasi.mutateAsync(payload);
       toast.success('Realisasi kinerja berhasil disimpan');
-      setIsInputModalOpen(false);
       return Promise.resolve();
     } catch (error) {
       return Promise.reject(error);
