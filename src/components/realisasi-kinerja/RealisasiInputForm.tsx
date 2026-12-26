@@ -310,6 +310,7 @@ export const RealisasiInputForm = ({
             value={selectedKerangkaId}
             onChange={(value) => handleKerangkaChange(value)}
             onSearchChange={(value) => setSearch(value)}
+            onClear={() => setActiveTriwulan(1)}
             placeholder="Cari Sub Kegiatan..."
             searchPlaceholder="Cari nama atau kode..."
             isLoading={isKerangkaSearchLoading}

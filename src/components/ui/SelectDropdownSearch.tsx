@@ -17,6 +17,7 @@ export interface SelectDropdownSearchProps {
     option?: SelectDropdownSearchOption
   ) => void;
   onSearchChange?: (search: string) => void;
+  onClear?: () => void;
   debounceMs?: number;
   placeholder?: string;
   searchPlaceholder?: string;
@@ -35,6 +36,7 @@ export const SelectDropdownSearch = ({
   value,
   onChange,
   onSearchChange,
+  onClear,
   debounceMs = 400,
   placeholder = 'Pilih...',
   searchPlaceholder = 'Cari...',
@@ -62,6 +64,7 @@ export const SelectDropdownSearch = ({
   onSearchChangeRef.current = onSearchChange;
 
   const optionFromList = options.find((opt) => opt.id === value);
+
   const selectedOption =
     optionFromList ??
     (selectedOptionCache && selectedOptionCache.id === value
@@ -144,6 +147,18 @@ export const SelectDropdownSearch = ({
     }, debounceMs);
   };
 
+  const clearSelection = () => {
+    setSelectedOptionCache(undefined);
+    onChange?.(undefined, undefined);
+    onClear?.();
+    setSearchTerm('');
+    lastSearchRef.current = null;
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+  }
+
   const handleSelect = (option: SelectDropdownSearchOption) => {
     setSelectedOptionCache(option);
     onChange?.(option.id, option);
@@ -158,14 +173,7 @@ export const SelectDropdownSearch = ({
 
   const handleClear = (event: React.MouseEvent) => {
     event.stopPropagation();
-    setSelectedOptionCache(undefined);
-    onChange?.(undefined, undefined);
-    setSearchTerm('');
-    lastSearchRef.current = null;
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
+    clearSelection();
   };
 
   const hasClearableValue =
@@ -211,14 +219,7 @@ export const SelectDropdownSearch = ({
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     event.stopPropagation();
-                    setSelectedOptionCache(undefined);
-                    onChange?.(undefined, undefined);
-                    setSearchTerm('');
-                    lastSearchRef.current = null;
-                    if (debounceTimerRef.current) {
-                      clearTimeout(debounceTimerRef.current);
-                      debounceTimerRef.current = null;
-                    }
+                    clearSelection();
                   }
                 }}
                 className="text-gray-400 hover:text-gray-600 flex-shrink-0"
