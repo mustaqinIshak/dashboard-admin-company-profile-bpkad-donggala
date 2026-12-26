@@ -1,8 +1,11 @@
-import type { ForecastData } from '@/types';
+import type {
+  ForecastItem,
+  ForecastSummary as ForecastSummaryData,
+} from '@/types';
 import clsx from 'clsx';
 
 interface ForecastTableProps {
-  data: ForecastData[];
+  data: ForecastItem[];
   title?: string;
   compact?: boolean;
 }
@@ -61,8 +64,8 @@ export function ForecastTable({ data, title, compact }: ForecastTableProps) {
             </tr>
           </thead>
           <tbody>
-            {data.map((item, idx) => (
-              <tr key={idx} className="border-b hover:bg-gray-50">
+            {data.map((item) => (
+              <tr key={item.kerangka_id} className="border-b hover:bg-gray-50">
                 <td className="px-4 py-3">
                   <div className="max-w-xs truncate text-gray-900">
                     {item.kerangka_nama || `Kerangka ${item.kerangka_id}`}
@@ -109,48 +112,41 @@ export function ForecastTable({ data, title, compact }: ForecastTableProps) {
 }
 
 interface ForecastSummaryProps {
-  data: ForecastData[];
+  summary: ForecastSummaryData;
   title?: string;
 }
 
-export function ForecastSummary({ data, title }: ForecastSummaryProps) {
-  if (!data || data.length === 0) {
+export function ForecastSummary({ summary, title }: ForecastSummaryProps) {
+  if (!summary || summary.total_kerangka === 0) {
     return null;
   }
-
-  const summary = {
-    total: data.length,
-    onTrack: data.filter((d) => d.risk_status === 'On Track').length,
-    perluPerhatian: data.filter(
-      (d) => d.risk_status === 'Perlu Perhatian'
-    ).length,
-    berisiko: data.filter(
-      (d) => d.risk_status === 'Berisiko Tidak Tercapai'
-    ).length,
-  };
 
   return (
     <div className="rounded-lg border bg-white p-6 shadow-sm">
       {title && <h3 className="mb-4 text-lg font-semibold">{title}</h3>}
       <div className="grid grid-cols-4 gap-4">
         <div className="text-center">
-          <p className="text-2xl font-bold text-gray-900">{summary.total}</p>
+          <p className="text-2xl font-bold text-gray-900">
+            {summary.total_kerangka}
+          </p>
           <p className="text-sm text-gray-600">Total Kerangka</p>
         </div>
         <div className="text-center">
           <p className="text-2xl font-bold text-green-600">
-            {summary.onTrack}
+            {summary.on_track_count}
           </p>
           <p className="text-sm text-gray-600">On Track</p>
         </div>
         <div className="text-center">
           <p className="text-2xl font-bold text-yellow-600">
-            {summary.perluPerhatian}
+            {summary.perlu_perhatian_count}
           </p>
           <p className="text-sm text-gray-600">Perlu Perhatian</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-red-600">{summary.berisiko}</p>
+          <p className="text-2xl font-bold text-red-600">
+            {summary.berisiko_count}
+          </p>
           <p className="text-sm text-gray-600">Berisiko</p>
         </div>
       </div>

@@ -26,6 +26,9 @@ import type {
   CreateRealisasiKinerjaPayload,
   UpdateRealisasiKinerjaPayload,
   RealisasiKinerjaListResponse,
+  ForecastPaginatedPayload,
+  ForecastQueryParams,
+  RingkasanKinerjaResponse,
 } from '../types';
 
 export const authApi = {
@@ -411,9 +414,12 @@ export const laporanRealisasiApi = {
 // Dashboard APIs
 export const dashboardApi = {
   getRingkasanKinerja: (tahun: number, bidangId?: number) =>
-    api.get('/dashboard/ringkasan-kinerja', {
-      params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
-    }),
+    api.get<{ success: boolean; data: RingkasanKinerjaResponse }>(
+      '/dashboard/ringkasan-kinerja',
+      {
+        params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
+      }
+    ),
   getForecast: (tahun: number, bidangId?: number) =>
     api.get('/dashboard/forecast', {
       params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
@@ -424,5 +430,29 @@ export const dashboardApi = {
     api.get('/dashboard/complete', {
       params: { tahun, ...(bidangId && { bidang_id: bidangId }) },
     }),
+  getForecastPaginated: (params: ForecastQueryParams) => {
+    const queryParams: Record<string, string | number> = {
+      tahun: params.tahun,
+      page: params.page ?? 1,
+      per_page: params.per_page ?? 10,
+    };
+
+    if (params.bidang_id) {
+      queryParams.bidang_id = params.bidang_id;
+    }
+
+    const search = params.search?.trim();
+    if (search) {
+      queryParams.search = search;
+    }
+
+    if (params.sifat_indikator) {
+      queryParams.sifat_indikator = params.sifat_indikator;
+    }
+
+    return api.get<ForecastPaginatedPayload>('/dashboard/forecast-paginated', {
+      params: queryParams,
+    });
+  },
 };
 

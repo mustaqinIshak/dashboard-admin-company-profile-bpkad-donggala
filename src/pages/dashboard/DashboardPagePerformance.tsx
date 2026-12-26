@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useDashboardComplete } from '@/hooks/useDashboard';
+import type { Bidang } from '@/types';
+import { useRingkasanKinerja } from '@/hooks/useDashboard';
 import { useBidangs } from '@/hooks/useMasterData';
 import { KpiCardGrid } from '@/components/dashboard/KpiCardGrid';
 import { TrendKinerjaChart, TrendAnggaranChart } from '@/components/dashboard/TrendChart';
 import { PerbandinganBidangChart } from '@/components/dashboard/PerbandinganBidangChart';
-import { ForecastTable, ForecastSummary } from '@/components/dashboard/ForecastTable';
+import { ForecastSection } from '@/components/dashboard/ForecastSection';
 import {
   BarChart3,
   TrendingUp,
@@ -20,13 +21,13 @@ function DashboardPage() {
   const [selectedTahun, setSelectedTahun] = useState(tahunSekarang);
   const [selectedBidang, setSelectedBidang] = useState<number | undefined>();
 
-  const { data: dashboardData, isLoading, error } = useDashboardComplete(
+  const { data: ringkasan, isLoading, error } = useRingkasanKinerja(
     selectedTahun,
     selectedBidang
   );
 
   const { data: bidangsResponse } = useBidangs(1, 100);
-  const bidangs: any[] = Array.isArray(bidangsResponse?.data) ? bidangsResponse.data : [];
+  const bidangs: Bidang[] = Array.isArray(bidangsResponse?.data) ? bidangsResponse.data : [];
 
   if (isLoading) {
     return (
@@ -48,7 +49,7 @@ function DashboardPage() {
     );
   }
 
-  if (!dashboardData) {
+  if (!ringkasan) {
     return (
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-gray-700">
         Tidak ada data tersedia
@@ -124,7 +125,7 @@ function DashboardPage() {
           Ringkasan Kinerja
         </h2>
         <KpiCardGrid
-          cards={dashboardData.ringkasan.kpi_cards}
+          cards={ringkasan.kpi_cards}
           icons={kpiIcons}
         />
       </div>
@@ -132,11 +133,11 @@ function DashboardPage() {
       {/* Charts Section */}
       <div className="grid gap-6 lg:grid-cols-2">
         <TrendKinerjaChart
-          data={dashboardData.ringkasan.trend_per_triwulan}
+          data={ringkasan.trend_per_triwulan}
           title="Tren Capaian Kinerja per Triwulan"
         />
         <TrendAnggaranChart
-          data={dashboardData.ringkasan.trend_per_triwulan}
+          data={ringkasan.trend_per_triwulan}
           title="Tren Serapan Anggaran per Triwulan"
         />
       </div>
@@ -147,36 +148,28 @@ function DashboardPage() {
           Perbandingan Antar Bidang
         </h2>
         <PerbandinganBidangChart
-          data={dashboardData.ringkasan.perbandingan_bidang}
+          data={ringkasan.perbandingan_bidang}
           title="Persentase Serapan Anggaran & Capaian Kinerja"
         />
       </div>
 
       {/* Forecast Section */}
-      <div className="space-y-6">
-        <h2 className="text-xl font-semibold text-gray-900">
-          Forecasting TW 3-4
-        </h2>
-        <ForecastSummary
-          data={dashboardData.forecast.data}
-          title="Ringkasan Status Risiko"
-        />
-        <ForecastTable
-          data={dashboardData.forecast.data}
-          title="Detail Proyeksi Capaian TW 3-4"
-        />
-      </div>
+      <ForecastSection
+        key={`${selectedTahun}-${selectedBidang ?? 'all'}`}
+        tahun={selectedTahun}
+        bidangId={selectedBidang}
+      />
 
       {/* Realisasi Menunggu Verifikasi */}
-      {dashboardData.ringkasan.realisasi_menunggu_verifikasi &&
-        dashboardData.ringkasan.realisasi_menunggu_verifikasi.length > 0 && (
+      {ringkasan.realisasi_menunggu_verifikasi &&
+        ringkasan.realisasi_menunggu_verifikasi.length > 0 && (
           <div className="rounded-lg border bg-blue-50 p-6">
             <h3 className="mb-3 font-semibold text-blue-900">
               📋 Realisasi Menunggu Verifikasi
             </h3>
             <div className="space-y-2">
-              {dashboardData.ringkasan.realisasi_menunggu_verifikasi.slice(0, 5).map(
-                (item: any) => (
+              {ringkasan.realisasi_menunggu_verifikasi.slice(0, 5).map(
+                (item) => (
                   <div
                     key={item.id}
                     className="flex items-center justify-between rounded bg-white p-3"

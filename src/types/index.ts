@@ -648,10 +648,13 @@ export interface ForecastData {
 }
 
 export interface RingkasanKinerjaResponse {
+  tahun_anggaran?: number;
+  bidang_id?: number | null;
   kpi_cards: DashboardKpiCard[];
   trend_per_triwulan: TrendTriwulan[];
   perbandingan_bidang: PerbandinganBidang[];
   realisasi_menunggu_verifikasi: RealisasiKinerja[];
+  generated_at?: string;
 }
 
 export interface ForecastReportResponse {
@@ -669,4 +672,82 @@ export interface ForecastReportResponse {
 export interface DashboardCompleteResponse {
   ringkasan: RingkasanKinerjaResponse;
   forecast: ForecastReportResponse;
+}
+
+// Forecast Pagination Types
+export type SifatIndikator = 'kumulatif' | 'non_kumulatif';
+
+export type RiskStatus =
+  | 'On Track'
+  | 'Perlu Perhatian'
+  | 'Berisiko Tidak Tercapai';
+
+export interface ForecastItem {
+  kerangka_id: number;
+  kerangka_nama: string;
+  sifat_indikator: SifatIndikator;
+  target_capaian: string;
+  pagu_akhir: string;
+
+  // Kinerja Forecast
+  realisasi_kinerja_hingga_tw2: string;
+  avg_capaian_per_tw: string;
+  proyeksi_capaian_tw3: string;
+  proyeksi_capaian_tw4: string;
+  /** Sudah termasuk karakter '%', contoh: "40%" */
+  capaian_projected_pct: string;
+
+  // Anggaran Forecast
+  realisasi_anggaran_hingga_tw2: string;
+  burn_rate: string;
+  proyeksi_anggaran_tw3: string;
+  proyeksi_anggaran_tw4: string;
+  /** Sudah termasuk karakter '%', contoh: "60%" */
+  serapan_projected_pct: string;
+
+  // Risk Status
+  risk_status: RiskStatus;
+  risk_color: string;
+
+  // Metadata
+  tahun_anggaran: number;
+}
+
+export interface ForecastSummary {
+  total_kerangka: number;
+  on_track_count: number;
+  on_track_percentage: number;
+  perlu_perhatian_count: number;
+  berisiko_count: number;
+  avg_kinerja_projection: number | null;
+  avg_anggaran_projection_percentage: number | null;
+}
+
+export interface ForecastPagination {
+  current_page: number;
+  per_page: number;
+  total: number;
+  last_page: number;
+  from: number | null;
+  to: number | null;
+  has_more_pages: boolean;
+}
+
+/** Bentuk mentah response API (summary bisa [] saat data kosong) */
+export interface ForecastPaginatedPayload {
+  success: boolean;
+  data: ForecastItem[];
+  pagination: ForecastPagination;
+  summary: ForecastSummary | [];
+  tahun_anggaran: number;
+  bidang_id: number | null;
+}
+
+export interface ForecastQueryParams {
+  tahun: number;
+  bidang_id?: number;
+  page?: number;
+  per_page?: number;
+  search?: string;
+  sifat_indikator?: SifatIndikator;
 }
